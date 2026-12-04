@@ -27,6 +27,7 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-validation")
 	implementation("org.springframework.boot:spring-boot-starter-webmvc")
 	implementation("org.flywaydb:flyway-database-postgresql")
+	implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:3.2.1")
 	runtimeOnly("org.postgresql:postgresql")
 	testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
@@ -49,6 +50,8 @@ spotless {
 
 tasks.test {
 	useJUnitPlatform()
+	systemProperty("openapi.update", System.getProperty("openapi.update") ?: "false")
+	inputs.files("openapi.json").withPropertyName("openApiContract")
 	finalizedBy(tasks.jacocoTestReport)
 }
 

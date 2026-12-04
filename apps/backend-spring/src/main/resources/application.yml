@@ -16,6 +16,10 @@ server:
     include-stacktrace: never
     include-binding-errors: never
 
+springdoc:
+  api-docs:
+    enabled: ${OPENAPI_ENABLED:false}
+
 mirisallim:
   security:
     allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5173}

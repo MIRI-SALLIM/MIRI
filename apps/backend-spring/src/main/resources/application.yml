@@ -1,0 +1,34 @@
+spring:
+  application:
+    name: mirisallim
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/mirisallim}
+    username: ${DB_USER:}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+server:
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+
+springdoc:
+  api-docs:
+    enabled: ${OPENAPI_ENABLED:false}
+
+mirisallim:
+  security:
+    allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5173}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never

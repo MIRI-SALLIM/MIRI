@@ -1,0 +1,9 @@
+{
+  "components" : { },
+  "info" : {
+    "title" : "미리살림 API",
+    "version" : "v1"
+  },
+  "openapi" : "3.1.0",
+  "paths" : { }
+}

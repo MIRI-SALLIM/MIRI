@@ -1,0 +1,30 @@
+# 결정 기록(ADR)
+
+`apps/backend-spring`의 되돌리기 어렵거나 면접에서 질문받을 만한 기술 결정을 기록한다. 운영 규칙의 원본은 [설계 문서](../superpowers/specs/2026-12-05-spring-backend-design.md) §16이다.
+
+## 규칙
+
+- 파일명은 `NNNN-kebab-title.md`이고, 번호는 `0001`부터 빈틈없이 이어진다. 새 ADR은 [`0000-template.md`](0000-template.md)를 복사해 쓴다.
+- 본문에는 `## 상태`, `## 배경`, `## 결정`, `## 검토한 대안`, `## 결과` 제목을 모두 둔다. `## 결과`에는 얻는 것과 함께 치르는 비용을 쓴다.
+- 상태는 `제안됨`, `승인됨`, `폐기됨(NNNN로 대체)` 중 하나로 시작한다.
+- 한 장은 20줄 안팎으로 쓰고 30줄을 넘기지 않는다.
+- 변수 이름이나 라이브러리 마이너 버전 같은 사소한 선택은 쓰지 않는다.
+- 결정을 내린 PR에 ADR을 함께 넣는다. 사후에 이유를 지어 쓰지 않는다.
+- 기록은 고쳐 쓰지 않는다. 결정이 바뀌면 기존 ADR의 상태를 `폐기됨(NNNN로 대체)`로 바꾸고 새 ADR을 추가한다.
+- 구현 중 선택이 갈리면 Claude가 ADR 초안을 올리고 사용자가 승인한다.
+- 이 색인에 모든 ADR 파일명을 올린다.
+
+`AdrFormatTest`가 파일명, 번호, 제목, 상태, 줄 수, 이 색인을 `./gradlew build`에서 검사한다.
+
+## 색인
+
+| 번호 | 결정 | 상태 |
+|---|---|---|
+| [0001-postgresql-and-jpa.md](0001-postgresql-and-jpa.md) | PostgreSQL과 Spring Data JPA, 스키마는 Flyway | 승인됨 |
+| [0002-rewrite-from-scratch.md](0002-rewrite-from-scratch.md) | 이전 백엔드를 이식하지 않고 처음부터 다시 설계 | 승인됨 |
+| [0003-server-session-and-two-filter-chains.md](0003-server-session-and-two-filter-chains.md) | 불투명 토큰 서버 세션과 필터 체인 둘 | 승인됨 |
+| [0004-polling-for-partner-status.md](0004-polling-for-partner-status.md) | 상대 상태는 지수 백오프 폴링으로 확인 | 승인됨 |
+| [0005-pessimistic-lock-for-concurrent-submit.md](0005-pessimistic-lock-for-concurrent-submit.md) | 동시 제출은 세션 행 `PESSIMISTIC_WRITE`로 직렬화 | 승인됨 |
+| [0006-money-as-won-integer.md](0006-money-as-won-integer.md) | 금액은 원 단위 정수(`BigDecimal`, `NUMERIC(19,0)`) | 승인됨 |
+| [0007-no-hexagonal-architecture.md](0007-no-hexagonal-architecture.md) | 헥사고날 대신 기능별 패키지와 계층 | 승인됨 |
+| [0008-origin-check-instead-of-csrf-token.md](0008-origin-check-instead-of-csrf-token.md) | CSRF 토큰 대신 `SameSite=Lax`와 Origin 정확 일치 검사 | 승인됨 |

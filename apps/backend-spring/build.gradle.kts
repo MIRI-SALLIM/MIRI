@@ -52,6 +52,7 @@ tasks.test {
 	useJUnitPlatform()
 	systemProperty("openapi.update", System.getProperty("openapi.update") ?: "false")
 	inputs.files("openapi.json").withPropertyName("openApiContract")
+	inputs.files("../../docs/adr").withPropertyName("adrRecords")
 	finalizedBy(tasks.jacocoTestReport)
 }
 

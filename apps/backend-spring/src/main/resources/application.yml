@@ -16,6 +16,10 @@ server:
     include-stacktrace: never
     include-binding-errors: never
 
+mirisallim:
+  security:
+    allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5173}
+
 management:
   endpoints:
     web:

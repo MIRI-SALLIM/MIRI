@@ -248,7 +248,7 @@ docs/adr/0009-light-rules-follow-current-screens.md, 0010-replay-by-reissuing-to
 
 - [ ] **Step 1: 실패하는 테스트 작성** (`L = new LightQuestionLayout(5, 4, "spending_style", 2, "shared_expense", 4)`)
   - `classifiesByIndexTwoAndFour`(파라미터화): 답 2번 위치 `0,1,2,3,null`은 `SPENDER, SPENDER, SAVER, SAVER, SAVER`, 4번 위치 `0,1,2,3,null`은 `SEPARATE, SEPARATE, JOINT, JOINT, JOINT`.
-  - `mutualHitRequiresBothGuessesAndNoNulls`: A 답 `[0,1,2,3,0]`, B 답 `[1,1,2,0,null]`, A 예측 `[1,1,2,0,null]`, B 예측 `[0,1,2,0,0]`이면 `mutualHitCount == 2`(인덱스 1, 2).
+  - `mutualHitRequiresBothGuessesAndNoNulls`: A 답 `[0,1,2,3,0]`, B 답 `[1,1,2,0,null]`, A 예측 `[1,1,2,0,null]`, B 예측 `[0,1,2,0,0]`이면 `mutualHitCount == 3`(인덱스 0, 1, 2. 인덱스 3은 A의 예측만 맞고, 인덱스 4는 `null`이 있다).
   - `taglineTiers`: 맞힘 5는 `ALL`, 3·4는 `MOST`, 1·2는 `SOME`, 0은 `NONE`.
   - `topicsFollowAxes`: 두 유형이 `saver_joint`와 `spender_joint`면 `[TIME_DIFFERENT, MGMT_SAME, SHORT_TERM_GOAL]`.
   - `pairsOnlyContainTwoPublicQuestions`: `pairs`의 id가 정확히 `[spending_style, shared_expense]`다.

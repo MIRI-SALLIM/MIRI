@@ -10,4 +10,6 @@ public interface LightParticipantRepository extends JpaRepository<LightParticipa
   Optional<LightParticipantEntity> findByTokenHash(String tokenHash);
 
   Optional<LightParticipantEntity> findBySessionIdAndRole(UUID sessionId, Role role);
+
+  boolean existsBySessionIdAndRole(UUID sessionId, Role role);
 }

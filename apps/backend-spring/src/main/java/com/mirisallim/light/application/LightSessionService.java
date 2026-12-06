@@ -14,6 +14,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,7 +33,8 @@ public class LightSessionService {
       Instant createdAt,
       Instant expiresAt) {}
 
-  public record IssuedSession(SessionSnapshot session, String token) {}
+  // A null token means the caller already holds a valid cookie for this session.
+  public record IssuedSession(SessionSnapshot session, @Nullable String token) {}
 
   private final SecureRandom random = new SecureRandom();
 
@@ -134,7 +136,7 @@ public class LightSessionService {
     return clock.instant().truncatedTo(ChronoUnit.MICROS);
   }
 
-  private static SessionSnapshot snapshot(LightSessionEntity session, Role role) {
+  static SessionSnapshot snapshot(LightSessionEntity session, Role role) {
     return new SessionSnapshot(
         session.getId(),
         session.getInviteCode(),

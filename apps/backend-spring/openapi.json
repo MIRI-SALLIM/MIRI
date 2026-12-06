@@ -1,6 +1,21 @@
 {
   "components" : {
     "schemas" : {
+      "InvitationResponse" : {
+        "properties" : {
+          "duration" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "mode" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "OptionView" : {
         "properties" : {
           "description" : {
@@ -102,6 +117,65 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/api/v1/light/invitations/{code}" : {
+      "get" : {
+        "operationId" : "lookup",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "code",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvitationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "light-invitation-controller" ]
+      }
+    },
+    "/api/v1/light/invitations/{code}/join" : {
+      "post" : {
+        "operationId" : "join",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "code",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "light-invitation-controller" ]
+      }
+    },
     "/api/v1/light/me/session" : {
       "get" : {
         "operationId" : "current",

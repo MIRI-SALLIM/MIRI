@@ -16,4 +16,6 @@ public interface LightSessionRepository extends JpaRepository<LightSessionEntity
   Optional<LightSessionEntity> findByCreatorKeyHash(String creatorKeyHash);
 
   boolean existsByInviteCode(String inviteCode);
+
+  Optional<LightSessionEntity> findByInviteCode(String inviteCode);
 }

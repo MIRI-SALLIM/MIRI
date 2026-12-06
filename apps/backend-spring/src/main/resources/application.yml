@@ -40,6 +40,9 @@ mirisallim:
       name: light.invite.ip
       limit: 30
       window: 10m
+  cleanup:
+    enabled: true
+    cron: "0 17 * * * *"
 
 management:
   endpoints:

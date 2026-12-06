@@ -49,6 +49,10 @@ public class LightParticipantEntity {
     this.tokenHash = tokenHash;
   }
 
+  public void complete(Instant completedAt) {
+    this.completedAt = completedAt;
+  }
+
   public UUID getId() {
     return id;
   }

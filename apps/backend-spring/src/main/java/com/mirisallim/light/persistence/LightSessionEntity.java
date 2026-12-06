@@ -63,6 +63,12 @@ public class LightSessionEntity {
     return !expiresAt.isAfter(now);
   }
 
+  public void markReady(LightComparison result, Instant readyAt) {
+    this.status = Status.READY;
+    this.cachedResult = result;
+    this.readyAt = readyAt;
+  }
+
   public UUID getId() {
     return id;
   }

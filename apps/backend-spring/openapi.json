@@ -1,6 +1,25 @@
 {
   "components" : {
     "schemas" : {
+      "InputResponse" : {
+        "properties" : {
+          "answers" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
+          "guesses" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "InvitationResponse" : {
         "properties" : {
           "duration" : {
@@ -83,6 +102,34 @@
         },
         "type" : "object"
       },
+      "SaveInputRequest" : {
+        "properties" : {
+          "answers" : {
+            "items" : {
+              "format" : "int32",
+              "maximum" : 3,
+              "minimum" : 0,
+              "type" : "integer"
+            },
+            "maxItems" : 20,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "guesses" : {
+            "items" : {
+              "format" : "int32",
+              "maximum" : 3,
+              "minimum" : 0,
+              "type" : "integer"
+            },
+            "maxItems" : 20,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "answers", "guesses" ],
+        "type" : "object"
+      },
       "SessionResponse" : {
         "properties" : {
           "createdAt" : {
@@ -101,6 +148,18 @@
             "type" : "string"
           },
           "myRole" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SubmitResponse" : {
+        "properties" : {
+          "completedAt" : {
+            "format" : "date-time",
             "type" : "string"
           },
           "status" : {
@@ -245,6 +304,102 @@
           }
         },
         "tags" : [ "light-session-controller" ]
+      }
+    },
+    "/api/v1/light/sessions/{id}/me/input" : {
+      "get" : {
+        "operationId" : "input",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InputResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "light-input-controller" ]
+      },
+      "patch" : {
+        "operationId" : "saveInput",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaveInputRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InputResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "light-input-controller" ]
+      }
+    },
+    "/api/v1/light/sessions/{id}/me/submit" : {
+      "post" : {
+        "operationId" : "submit",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SubmitResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "light-input-controller" ]
       }
     }
   }

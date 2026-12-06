@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -11,6 +12,7 @@ import com.mirisallim.probe.ProbeController;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -101,5 +103,52 @@ class GlobalExceptionHandlerTest {
         .as("the handler logs the exception class")
         .contains("java.lang.IllegalStateException")
         .doesNotContain("secret-answer-42");
+  }
+
+  @Test
+  void wrongMethodReturns405WithAllowHeader() throws Exception {
+    mvc.perform(post("/probe/domain"))
+        .andExpect(status().isMethodNotAllowed())
+        .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"))
+        .andExpect(header().string("Allow", Matchers.containsString("GET")));
+  }
+
+  @Test
+  void unsupportedMediaTypeReturns415() throws Exception {
+    mvc.perform(post("/probe/validate").contentType(MediaType.TEXT_PLAIN).content("name"))
+        .andExpect(status().isUnsupportedMediaType())
+        .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(jsonPath("$.code").value("UNSUPPORTED_MEDIA_TYPE"));
+  }
+
+  @Test
+  void missingParamReturns400() throws Exception {
+    mvc.perform(get("/probe/param"))
+        .andExpect(status().isBadRequest())
+        .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"));
+  }
+
+  @Test
+  void missingHeaderReturns400() throws Exception {
+    mvc.perform(get("/probe/header"))
+        .andExpect(status().isBadRequest())
+        .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"));
+  }
+
+  @Test
+  void pathTypeMismatchReturns400WithoutEcho() throws Exception {
+    String body =
+        mvc.perform(get("/probe/uuid/secret-xyz"))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+
+    assertThat(body).doesNotContain("secret-xyz");
   }
 }

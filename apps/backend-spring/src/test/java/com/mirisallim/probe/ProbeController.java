@@ -5,10 +5,14 @@ import com.mirisallim.common.error.ErrorCode;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -31,6 +35,15 @@ public class ProbeController {
 
   @PostMapping("/probe/validate")
   void validate(@Valid @RequestBody ProbeRequest request) {}
+
+  @GetMapping("/probe/param")
+  void param(@RequestParam String q) {}
+
+  @GetMapping("/probe/header")
+  void header(@RequestHeader("X-Probe") String h) {}
+
+  @GetMapping("/probe/uuid/{id}")
+  void uuid(@PathVariable UUID id) {}
 
   @GetMapping("/probe/boom")
   void boom() {

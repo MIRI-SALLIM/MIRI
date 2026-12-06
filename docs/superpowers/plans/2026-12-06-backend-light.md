@@ -207,6 +207,8 @@ docs/adr/0009-light-rules-follow-current-screens.md, 0010-replay-by-reissuing-to
     - 선점에 성공하면 `action`을 실행한다. 성공하면 COMPLETED와 JSON 본문을 저장한다(보관 24시간). 예외가 나면 선점 행을 지우고 다시 던진다.
     - 선점에 실패하면 기존 행을 본다. `request_hash`가 다르면 `IDEMPOTENCY_KEY_REUSED`(422), IN_PROGRESS면 `IDEMPOTENCY_IN_PROGRESS`(409), COMPLETED면 저장된 본문을 `responseType`으로 역직렬화해 돌려준다.
     - 키는 `TokenHasher`로 해시해 저장한다.
+    - IN_PROGRESS 선점 행의 `expires_at`은 1분 뒤다. 처리 중에 프로세스가 죽어도 같은 키의 재시도가 24시간 동안 409에 묶이지 않는다.
+    - 트랜잭션 안에서 부르면 `IllegalStateException`이다. 바깥 트랜잭션이 나중에 롤백되면 커밋되지 않은 작업의 응답이 재생되기 때문이다. 그래서 Task 8·9는 `execute`를 트랜잭션 밖(컨트롤러)에서 부르고, `action`이 서비스의 트랜잭션 메서드를 호출한다.
   - `IdempotencyException extends DomainException`.
 
 - [ ] **Step 1: 실패하는 테스트 작성** — `IdempotencyServiceIT`(`record Echo(int n)` 응답):
@@ -217,6 +219,7 @@ docs/adr/0009-light-rules-follow-current-screens.md, 0010-replay-by-reissuing-to
   - `concurrentSameKeyRunsActionOnce`: 스레드 2개가 동시에 들어가 action이 1회 실행되고, 다른 하나는 409이거나 재생이다.
   - `expiredRecordIsTreatedAsAbsent`: 시계를 24시간 넘게 옮기면 action이 다시 실행된다.
   - `keyIsStoredOnlyAsDigest`.
+  - `blankOrOversizedKeyIsMalformed`, `abandonedClaimIsRetriableAfterItsLease`, `refusesToRunInsideCallerTransaction`.
 - [ ] **Step 2: 실패 확인** — `./gradlew test --tests "com.mirisallim.common.idempotency.*"`. Expected: 컴파일 오류.
 - [ ] **Step 3: 구현** — Interfaces대로 만든다. 직렬화는 컨텍스트의 Jackson 3 `JsonMapper`로 한다.
 - [ ] **Step 4: 통과 확인** — `./gradlew test`. Expected: PASS.

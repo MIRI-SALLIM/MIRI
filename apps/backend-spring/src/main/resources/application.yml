@@ -23,6 +23,8 @@ springdoc:
 mirisallim:
   security:
     allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5173}
+    token-pepper: ${TOKEN_PEPPER:}
+    trusted-proxies: ${TRUSTED_PROXIES:}
 
 management:
   endpoints:

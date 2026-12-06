@@ -10,13 +10,45 @@ Java 21, Spring Boot, PostgreSQL 16으로 만드는 새 백엔드다. 설계는 
 ## 로컬 실행
 
 ```bash
-cp .env.example .env   # 세 값을 모두 채운다
+cp .env.example .env   # 아래 환경 변수 표를 보고 채운다
 docker compose up -d
 set -a; . ./.env; set +a
 ./gradlew bootRun
 ```
 
-`docker compose`의 데이터베이스를 쓰면 `DB_URL=jdbc:postgresql://localhost:5432/mirisallim`이다. 환경 변수에 빈 값을 넣으면 기본값 대신 빈 값이 쓰이므로 `.env`의 값을 비워 두지 않는다.
+`docker compose`의 데이터베이스를 쓰면 `DB_URL=jdbc:postgresql://localhost:5432/mirisallim`이다. 환경 변수에 빈 값을 넣으면 기본값 대신 빈 값이 쓰인다. 그래서 `TRUSTED_PROXIES` 말고는 `.env`의 값을 비워 두지 않는다.
+
+## 환경 변수
+
+| 이름 | 필수 | 설명 |
+|---|---|---|
+| `DB_URL`, `DB_USER`, `DB_PASSWORD` | 예 | PostgreSQL 접속 정보 |
+| `TOKEN_PEPPER` | 예 | 참여자 토큰, 멱등성 키, 속도 제한 주체(IP, 초대 코드)를 HMAC-SHA256으로 해시할 때 쓰는 비밀값. 32자 이상이 아니면 시작하지 않는다. 바꾸면 저장된 해시가 모두 맞지 않게 되어 기존 참여자 쿠키가 무효가 된다. |
+| `TRUSTED_PROXIES` | 아니오 | `X-Forwarded-For`를 믿을 프록시의 IP 또는 CIDR, 쉼표로 구분. 비우면 헤더를 무시하고 소켓 주소를 클라이언트 IP로 쓴다. 속도 제한이 이 IP를 기준으로 하므로 프록시 뒤에서는 반드시 채운다. |
+| `ALLOWED_ORIGINS` | 아니오 | 상태를 바꾸는 요청(POST, PUT, PATCH, DELETE)에 허용할 `Origin`, 쉼표로 구분. 기본값은 `http://localhost:5173` |
+| `OPENAPI_ENABLED` | 아니오 | `true`면 `/v3/api-docs`를 연다. 기본값은 `false` |
+
+만료된 Light 세션, 지난 속도 제한 카운터, 만료된 멱등성 기록은 매시 17분에 지운다(`mirisallim.cleanup.cron`). 만료 차단은 API가 요청마다 하므로 정리가 늦어도 만료된 세션은 열리지 않는다.
+
+## Light API
+
+참여자 인증은 HttpOnly 쿠키 `mrs_participant`(경로 `/api/v1/light`, `SameSite=Lax`)로 한다. 세션 생성과 초대 참여가 이 쿠키를 내려 준다. 요청·응답 스키마와 오류 코드의 원본은 `openapi.json`이다.
+
+| 메서드 | 경로 | 인증 | 설명 |
+|---|---|---|---|
+| GET | `/api/v1/light/questions?version=light-v1` | 없음 | 질문 세트 |
+| POST | `/api/v1/light/sessions` | 없음 | 세션 생성. `Idempotency-Key` 필수 |
+| GET | `/api/v1/light/me/session` | 쿠키 | 내 세션 조회 |
+| GET | `/api/v1/light/invitations/{code}` | 없음 | 초대 코드 조회 |
+| POST | `/api/v1/light/invitations/{code}/join` | 없음 | 초대 참여. `Idempotency-Key` 선택 |
+| GET | `/api/v1/light/sessions/{id}/me/input` | 쿠키 | 내 답 조회 |
+| PATCH | `/api/v1/light/sessions/{id}/me/input` | 쿠키 | 답 자동 저장 |
+| POST | `/api/v1/light/sessions/{id}/me/submit` | 쿠키 | 제출. `Idempotency-Key` 선택 |
+| GET | `/api/v1/light/sessions/{id}/status` | 쿠키 | 상대 참여·완료 상태 |
+| POST | `/api/v1/light/sessions/{id}/nudge` | 쿠키 | 상대에게 알림(24시간에 한 번). `Idempotency-Key` 선택 |
+| GET | `/api/v1/light/sessions/{id}/result` | 쿠키 | 둘 다 제출하기 전에는 `waiting`, 이후 `ready`와 결과 |
+
+만료된 세션의 참여자 API는 410, 만료된 초대 코드는 없는 코드와 같은 404다.
 
 ## 빌드와 테스트
 

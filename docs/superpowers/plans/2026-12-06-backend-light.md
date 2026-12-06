@@ -109,9 +109,9 @@ docs/adr/0009-light-rules-follow-current-screens.md, 0010-replay-by-reissuing-to
 
 ### Task 0: 사전 준비 (사용자 확인이 필요한 작업)
 
-- [ ] **Step 1: 작업 트리 확인** — `git status --short`. `develop`에 커밋되지 않은 `package-lock.json` 수정이 남아 있으면 되돌릴지 사용자에게 묻는다. 이 계획의 커밋에는 넣지 않는다.
-- [ ] **Step 2: 이슈와 브랜치** — 사용자 승인 후 `gh issue create --title "[Backend] 2-1단계: Light 백엔드와 공통 인프라" --body-file <파일>`. 본문은 개요, 이 계획 경로, 선행 조건(#121 병합), 완료 조건(Task 1~10), 검증 명령(`./gradlew clean spotlessCheck build`)이다. 그다음 `git switch develop && git pull --ff-only origin develop && git switch -c feature/<이슈번호>-light-backend`.
-- [ ] **Step 3: 계획 커밋** — `git add docs/superpowers/plans/2026-12-06-backend-light.md && git commit -m "docs: add Light backend plan"`.
+- [x] **Step 1: 작업 트리 확인** — `git status --short`. `develop`에 커밋되지 않은 `package-lock.json` 수정이 남아 있으면 되돌릴지 사용자에게 묻는다. 이 계획의 커밋에는 넣지 않는다.
+- [x] **Step 2: 이슈와 브랜치** — 사용자 승인 후 `gh issue create --title "[Backend] 2-1단계: Light 백엔드와 공통 인프라" --body-file <파일>`. 본문은 개요, 이 계획 경로, 선행 조건(#121 병합), 완료 조건(Task 1~10), 검증 명령(`./gradlew clean spotlessCheck build`)이다. 그다음 `git switch develop && git pull --ff-only origin develop && git switch -c feature/<이슈번호>-light-backend`.
+- [x] **Step 3: 계획 커밋** — `git add docs/superpowers/plans/2026-12-06-backend-light.md && git commit -m "docs: add Light backend plan"`.
 
 ---
 
@@ -125,16 +125,16 @@ docs/adr/0009-light-rules-follow-current-screens.md, 0010-replay-by-reissuing-to
 - Produces: `CommonError`에 `METHOD_NOT_ALLOWED`(405), `NOT_ACCEPTABLE`(406), `UNSUPPORTED_MEDIA_TYPE`(415), `RATE_LIMITED`(429), `IDEMPOTENCY_KEY_REQUIRED`(400), `IDEMPOTENCY_IN_PROGRESS`(409), `IDEMPOTENCY_KEY_REUSED`(422)를 추가한다. `title()`은 한국어 한 문장이다.
 - `GlobalExceptionHandler`는 `ResponseEntityExceptionHandler`를 상속하고 `handleExceptionInternal`을 재정의한다. Spring이 만든 본문은 버리고 상태 코드로 `CommonError`를 골라 `ProblemFactory`로 만든다(400 → `MALFORMED_REQUEST`, 404 → `NOT_FOUND`, 405/406/415 → 위 코드, 422 → `VALIDATION_FAILED`, 그 밖의 4xx → `MALFORMED_REQUEST`, 5xx → `INTERNAL_ERROR`). 헤더(`Allow` 등)는 유지한다. `MethodArgumentNotValidException`의 `fieldErrors`(필드명과 제약 이름만)는 지금처럼 유지한다. `MethodArgumentTypeMismatchException`은 400 `MALFORMED_REQUEST`다.
 
-- [ ] **Step 1: 실패하는 테스트 작성** — `ProbeController`에 `GET /probe/param`(`@RequestParam String q`), `GET /probe/header`(`@RequestHeader("X-Probe") String h`), `GET /probe/uuid/{id}`(`@PathVariable UUID id`)를 추가한다. `GlobalExceptionHandlerTest`에 다음을 추가한다.
+- [x] **Step 1: 실패하는 테스트 작성** — `ProbeController`에 `GET /probe/param`(`@RequestParam String q`), `GET /probe/header`(`@RequestHeader("X-Probe") String h`), `GET /probe/uuid/{id}`(`@PathVariable UUID id`)를 추가한다. `GlobalExceptionHandlerTest`에 다음을 추가한다.
   - `wrongMethodReturns405WithAllowHeader`: `POST /probe/domain`이 405, `$.code == "METHOD_NOT_ALLOWED"`, `Allow` 헤더에 `GET`.
   - `unsupportedMediaTypeReturns415`: `POST /probe/validate`를 `text/plain`으로 보내면 415, `$.code == "UNSUPPORTED_MEDIA_TYPE"`.
   - `missingParamReturns400`, `missingHeaderReturns400`: 400, `$.code == "MALFORMED_REQUEST"`.
   - `pathTypeMismatchReturns400WithoutEcho`: `/probe/uuid/secret-xyz`가 400이고, 본문에 `secret-xyz`가 없다.
   - 기존 테스트 4개는 그대로 통과한다.
-- [ ] **Step 2: 실패 확인** — `./gradlew test --tests "com.mirisallim.common.error.*"`. Expected: 새 테스트가 500으로 FAIL.
-- [ ] **Step 3: 구현** — 위 Interfaces대로 만든다.
-- [ ] **Step 4: 통과 확인** — 같은 명령, 그리고 `./gradlew test`. Expected: 전부 PASS.
-- [ ] **Step 5: Commit** — `git commit -m "fix(api): map Spring MVC standard exceptions to problem+json"`.
+- [x] **Step 2: 실패 확인** — `./gradlew test --tests "com.mirisallim.common.error.*"`. Expected: 새 테스트가 500으로 FAIL.
+- [x] **Step 3: 구현** — 위 Interfaces대로 만든다.
+- [x] **Step 4: 통과 확인** — 같은 명령, 그리고 `./gradlew test`. Expected: 전부 PASS.
+- [x] **Step 5: Commit** — `git commit -m "fix(api): map Spring MVC standard exceptions to problem+json"`.
 
 ---
 
@@ -154,14 +154,14 @@ docs/adr/0009-light-rules-follow-current-screens.md, 0010-replay-by-reissuing-to
   - 테스트 전용 `config/application.yml`: `mirisallim.security.token-pepper`(64자 고정 문자열), `mirisallim.cleanup.enabled: false`. `classpath:/config/`는 메인 `application.yml`을 가리지 않고 덮어쓴다.
   - `MutableClock extends Clock`: `set(Instant)`, `advance(Duration)`, UTC. `MutableClockConfig`는 `@TestConfiguration`이고 `@Primary MutableClock` 빈(초기값 `2026-12-01T00:00:00Z`)을 제공한다.
 
-- [ ] **Step 1: 실패하는 테스트 작성**
+- [x] **Step 1: 실패하는 테스트 작성**
   - `TokenHasherTest`: `sameInputSameDigest`, `differentPepperDifferentDigest`, `digestIsLowerHex64`, `shortPepperFailsFast`(31자면 `IllegalStateException`), `blankPepperFailsFast`.
   - `SecureTokensTest`: `tokenIs43UrlSafeChars`(`[A-Za-z0-9_-]{43}`), `tokensDiffer`(1,000개가 모두 다름).
   - `ClientIpResolverTest`: `ignoresForwardedForWithoutTrustedProxy`, `usesForwardedForFromTrustedProxy`(`trustedProxies=["10.0.0.0/8"]`, remote `10.0.0.5`, XFF `203.0.113.7, 10.0.0.9`이면 `203.0.113.7`), `spoofedLeftmostIsIgnored`(XFF `1.1.1.1, 203.0.113.7`이면 `203.0.113.7`).
-- [ ] **Step 2: 실패 확인** — `./gradlew test --tests "com.mirisallim.common.security.*"`. Expected: 컴파일 오류.
-- [ ] **Step 3: 구현** — Interfaces대로 만든다. `.env.example`에 `TOKEN_PEPPER=`, `TRUSTED_PROXIES=`, `ALLOWED_ORIGINS=`를 추가한다.
-- [ ] **Step 4: 통과 확인** — `./gradlew test`. Expected: 전부 PASS(기존 IT는 테스트 pepper로 기동).
-- [ ] **Step 5: Commit** — `git commit -m "feat(api): add token hashing, secure tokens and client IP resolution"`.
+- [x] **Step 2: 실패 확인** — `./gradlew test --tests "com.mirisallim.common.security.*"`. Expected: 컴파일 오류.
+- [x] **Step 3: 구현** — Interfaces대로 만든다. `.env.example`에 `TOKEN_PEPPER=`, `TRUSTED_PROXIES=`, `ALLOWED_ORIGINS=`를 추가한다.
+- [x] **Step 4: 통과 확인** — `./gradlew test`. Expected: 전부 PASS(기존 IT는 테스트 pepper로 기동).
+- [x] **Step 5: Commit** — `git commit -m "feat(api): add token hashing, secure tokens and client IP resolution"`.
 
 ---
 
@@ -177,17 +177,17 @@ docs/adr/0009-light-rules-follow-current-screens.md, 0010-replay-by-reissuing-to
   - `record RateLimitRule(String name, int limit, Duration window)`.
   - `@Component RateLimiter(JdbcTemplate, TokenHasher, Clock)`: `void acquire(RateLimitRule rule, String subject)`. 한도를 넘으면 `RateLimitedException`(`CommonError.RATE_LIMITED`)을 던진다. 키는 `rule.name() + ":" + tokenHasher.hash(subject)`이고, 창 시작은 `now`를 `window`로 내림한 시각이다. `INSERT ... ON CONFLICT (bucket_key, window_start) DO UPDATE SET count = rate_limit_counters.count + 1 RETURNING count`로 원자적으로 센다. **`@Transactional(propagation = REQUIRES_NEW)`**로 호출자의 롤백과 무관하게 커밋한다.
 
-- [ ] **Step 1: 실패하는 테스트 작성** — `RateLimiterIT`(`@SpringBootTest`, Postgres, `MutableClockConfig`):
+- [x] **Step 1: 실패하는 테스트 작성** — `RateLimiterIT`(`@SpringBootTest`, Postgres, `MutableClockConfig`):
   - `allowsUpToLimitThenRejects`: limit 3에서 3번 통과, 4번째 `RateLimitedException`.
   - `newWindowResets`: 창 길이만큼 시계를 옮기면 다시 통과.
   - `subjectsAreIndependent`.
   - `countSurvivesCallerRollback`: `TransactionTemplate` 안에서 `acquire`를 부른 뒤 예외로 롤백해도, 그 버킷의 `count`가 DB에 1로 남아 있다.
   - `concurrentAcquireNeverExceedsLimit`: 스레드 20개가 limit 5에 동시에 들어가면 성공이 정확히 5개다.
   - `subjectIsStoredOnlyAsDigest`: 테이블의 `bucket_key`에 원문 subject가 들어 있지 않다.
-- [ ] **Step 2: 실패 확인** — `./gradlew test --tests "com.mirisallim.common.ratelimit.*"`. Expected: 컴파일 오류.
-- [ ] **Step 3: 구현** — Interfaces대로 만든다.
-- [ ] **Step 4: 통과 확인** — `./gradlew test`(`MigrationIT` 포함). Expected: PASS.
-- [ ] **Step 5: Commit** — `git commit -m "feat(api): add database-backed rate limiter"`.
+- [x] **Step 2: 실패 확인** — `./gradlew test --tests "com.mirisallim.common.ratelimit.*"`. Expected: 컴파일 오류.
+- [x] **Step 3: 구현** — Interfaces대로 만든다.
+- [x] **Step 4: 통과 확인** — `./gradlew test`(`MigrationIT` 포함). Expected: PASS.
+- [x] **Step 5: Commit** — `git commit -m "feat(api): add database-backed rate limiter"`.
 
 ---
 
@@ -211,7 +211,7 @@ docs/adr/0009-light-rules-follow-current-screens.md, 0010-replay-by-reissuing-to
     - 트랜잭션 안에서 부르면 `IllegalStateException`이다. 바깥 트랜잭션이 나중에 롤백되면 커밋되지 않은 작업의 응답이 재생되기 때문이다. 그래서 Task 8·9는 `execute`를 트랜잭션 밖(컨트롤러)에서 부르고, `action`이 서비스의 트랜잭션 메서드를 호출한다.
   - `IdempotencyException extends DomainException`.
 
-- [ ] **Step 1: 실패하는 테스트 작성** — `IdempotencyServiceIT`(`record Echo(int n)` 응답):
+- [x] **Step 1: 실패하는 테스트 작성** — `IdempotencyServiceIT`(`record Echo(int n)` 응답):
   - `noKeyRunsEveryTime`: 키 없이 두 번 부르면 action이 2회 실행된다.
   - `sameKeyReplaysStoredResponse`: 두 번째 호출은 action을 실행하지 않고 첫 응답과 같은 `Echo`를 돌려준다.
   - `sameKeyDifferentRequestIs422`.
@@ -220,10 +220,10 @@ docs/adr/0009-light-rules-follow-current-screens.md, 0010-replay-by-reissuing-to
   - `expiredRecordIsTreatedAsAbsent`: 시계를 24시간 넘게 옮기면 action이 다시 실행된다.
   - `keyIsStoredOnlyAsDigest`.
   - `blankOrOversizedKeyIsMalformed`, `abandonedClaimIsRetriableAfterItsLease`, `refusesToRunInsideCallerTransaction`.
-- [ ] **Step 2: 실패 확인** — `./gradlew test --tests "com.mirisallim.common.idempotency.*"`. Expected: 컴파일 오류.
-- [ ] **Step 3: 구현** — Interfaces대로 만든다. 직렬화는 컨텍스트의 Jackson 3 `JsonMapper`로 한다.
-- [ ] **Step 4: 통과 확인** — `./gradlew test`. Expected: PASS.
-- [ ] **Step 5: Commit** — `git commit -m "feat(api): add idempotency record service"`.
+- [x] **Step 2: 실패 확인** — `./gradlew test --tests "com.mirisallim.common.idempotency.*"`. Expected: 컴파일 오류.
+- [x] **Step 3: 구현** — Interfaces대로 만든다. 직렬화는 컨텍스트의 Jackson 3 `JsonMapper`로 한다.
+- [x] **Step 4: 통과 확인** — `./gradlew test`. Expected: PASS.
+- [x] **Step 5: Commit** — `git commit -m "feat(api): add idempotency record service"`.
 
 ---
 
@@ -246,7 +246,7 @@ docs/adr/0009-light-rules-follow-current-screens.md, 0010-replay-by-reissuing-to
   - `final class LightResultCalculator`: `LightComparison calculate(LightQuestionLayout layout, LightInput a, LightInput b)`. 규칙은 "Light 결과 규칙" 절을 따른다.
   - `final class InviteCodes`: `ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"`(0·O·1·I·L 제외), `static String generate(RandomGenerator)`(6자). `static Optional<String> normalize(String raw)`는 공백을 자르고 대문자로 바꾸고 선택적 `MRS-` 접두사를 떼며, 6자가 모두 알파벳 안에 있을 때만 값을 돌려준다.
 
-- [ ] **Step 1: 실패하는 테스트 작성** (`L = new LightQuestionLayout(5, 4, "spending_style", 2, "shared_expense", 4)`)
+- [x] **Step 1: 실패하는 테스트 작성** (`L = new LightQuestionLayout(5, 4, "spending_style", 2, "shared_expense", 4)`)
   - `classifiesByIndexTwoAndFour`(파라미터화): 답 2번 위치 `0,1,2,3,null`은 `SPENDER, SPENDER, SAVER, SAVER, SAVER`, 4번 위치 `0,1,2,3,null`은 `SEPARATE, SEPARATE, JOINT, JOINT, JOINT`.
   - `mutualHitRequiresBothGuessesAndNoNulls`: A 답 `[0,1,2,3,0]`, B 답 `[1,1,2,0,null]`, A 예측 `[1,1,2,0,null]`, B 예측 `[0,1,2,0,0]`이면 `mutualHitCount == 3`(인덱스 0, 1, 2. 인덱스 3은 A의 예측만 맞고, 인덱스 4는 `null`이 있다).
   - `taglineTiers`: 맞힘 5는 `ALL`, 3·4는 `MOST`, 1·2는 `SOME`, 0은 `NONE`.
@@ -256,10 +256,10 @@ docs/adr/0009-light-rules-follow-current-screens.md, 0010-replay-by-reissuing-to
   - `allSkippedIsValid`: 모두 `null`이면 맞힘 0, `NONE`, 유형 `saver_joint`.
   - `InviteCodesTest`: `generatedCodesUseAlphabet`(1,000개), `normalizeAcceptsPrefixAndLowercase`(`"mrs-a7k2m9 "` → `"A7K2M9"`), `normalizeRejects`(`"A7K2M"`, `"A7K2M0"`, `"A7K2M9X"`, `""`).
   - `LightInputTest.fitsChecksLengthAndRange`: 길이 4나 값 4는 false, `null`은 true.
-- [ ] **Step 2: 실패 확인** — `./gradlew test --tests "com.mirisallim.light.domain.*"`. Expected: 컴파일 오류.
-- [ ] **Step 3: 구현** — Interfaces와 규칙 절대로 만든다. Spring·JPA import 금지(`ArchitectureTest`가 검사).
-- [ ] **Step 4: 통과 확인** — `./gradlew test --tests "com.mirisallim.light.domain.*" --tests "com.mirisallim.architecture.*"`. Expected: PASS.
-- [ ] **Step 5: Commit** — `git commit -m "feat(api): add pure Light result rules"`.
+- [x] **Step 2: 실패 확인** — `./gradlew test --tests "com.mirisallim.light.domain.*"`. Expected: 컴파일 오류.
+- [x] **Step 3: 구현** — Interfaces와 규칙 절대로 만든다. Spring·JPA import 금지(`ArchitectureTest`가 검사).
+- [x] **Step 4: 통과 확인** — `./gradlew test --tests "com.mirisallim.light.domain.*" --tests "com.mirisallim.architecture.*"`. Expected: PASS.
+- [x] **Step 5: Commit** — `git commit -m "feat(api): add pure Light result rules"`.
 
 ---
 
@@ -294,7 +294,7 @@ docs/adr/0009-light-rules-follow-current-screens.md, 0010-replay-by-reissuing-to
   - `ParticipantCookies`: `ResponseCookie issue(String token, Instant expiresAt)`. 이름 `mrs_participant`, `HttpOnly`, `Secure`(=`cookieSecure`), `SameSite=Lax`, `Path=/api/v1/light`, `Max-Age`는 만료까지 남은 초다.
   - 컨트롤러: `GET /questions`(version 기본값 `light-v1`), `POST /sessions`(201, `Set-Cookie`, `RateLimiter`의 `create` 규칙을 IP로 먼저 적용), `GET /me/session`. principal 파라미터에는 `@AuthenticationPrincipal @Parameter(hidden = true)`를 붙인다.
 
-- [ ] **Step 1: 실패하는 테스트 작성**
+- [x] **Step 1: 실패하는 테스트 작성**
   - `LightContentTest`: `layoutFindsIndexesById`(2와 4), `everyTypeTaglineTopicHasCopy`(4유형, 4단계, 5주제 모두 빈 문자열이 아님), `questionsHaveFourOptionsAndNoRep`.
   - `LightSessionIT`(MockMvc, Origin `http://localhost:5173`, `MutableClockConfig`):
     - `questionsArePublic`: 200, `questions` 5개, 첫 id가 `monthly_income`이다. `version=nope`이면 404 `QUESTION_SET_NOT_FOUND`.
@@ -307,10 +307,10 @@ docs/adr/0009-light-rules-follow-current-screens.md, 0010-replay-by-reissuing-to
     - `createIsRateLimitedPerIp`: 같은 IP의 21번째 생성이 429 `RATE_LIMITED`다.
     - `unknownLightPathWithCookieIs404`: `GET /api/v1/light/nope`가 404 `NOT_FOUND`이고, 쿠키 없이는 401이다.
     - `responsesCarryNoStore`.
-- [ ] **Step 2: 실패 확인** — `./gradlew test --tests "com.mirisallim.light.*"`. Expected: 컴파일 오류.
-- [ ] **Step 3: 구현** — Interfaces대로 만든다. JSON 두 개는 원본 파일에서 복사한다.
-- [ ] **Step 4: 통과 확인** — `./gradlew test -Dopenapi.update=true`, 이어서 `./gradlew test`. Expected: 전부 PASS, `openapi.json`에 세 경로가 생긴다.
-- [ ] **Step 5: Commit** — `git commit -m "feat(api): add Light session creation and participant cookie chain"`.
+- [x] **Step 2: 실패 확인** — `./gradlew test --tests "com.mirisallim.light.*"`. Expected: 컴파일 오류.
+- [x] **Step 3: 구현** — Interfaces대로 만든다. JSON 두 개는 원본 파일에서 복사한다.
+- [x] **Step 4: 통과 확인** — `./gradlew test -Dopenapi.update=true`, 이어서 `./gradlew test`. Expected: 전부 PASS, `openapi.json`에 세 경로가 생긴다.
+- [x] **Step 5: Commit** — `git commit -m "feat(api): add Light session creation and participant cookie chain"`.
 
 ---
 
@@ -335,7 +335,7 @@ docs/adr/0009-light-rules-follow-current-screens.md, 0010-replay-by-reissuing-to
     4. B가 이미 있으면 404다.
     5. B 행을 넣는다. `(session_id, role)` 유니크 위반은 409 `LIGHT_SLOT_TAKEN`이다(§9). 위반을 트랜잭션 밖에서 잡도록, 넣기는 `saveAndFlush`로 하고 서비스 호출부에서 `DataIntegrityViolationException`을 변환한다.
 
-- [ ] **Step 1: 실패하는 테스트 작성** — `LightInvitationIT`:
+- [x] **Step 1: 실패하는 테스트 작성** — `LightInvitationIT`:
   - `lookupShowsLightInvitation`: 200, `mode == "light"`, `duration == "3분"`, `expiresAt`가 있다. `MRS-` 접두사와 소문자도 받는다.
   - `unknownExpiredAndTakenLookLikeTheSame404`: 없는 코드, 만료(시계 이동), B가 참여한 코드가 모두 404이고, `timestamp`를 뺀 본문이 서로 같다.
   - `joinIssuesRoleBCookie`: 200, `myRole == "B"`, B 쿠키로 `GET /me/session`이 같은 `id`다.
@@ -345,10 +345,10 @@ docs/adr/0009-light-rules-follow-current-screens.md, 0010-replay-by-reissuing-to
   - `failedAttemptsAreRateLimitedPerCode`: 같은 IP에서 없는 코드 `ZZZZZZ`로 5번 404를 받은 뒤 6번째는 429 `RATE_LIMITED`다.
   - `enumerationIsRateLimitedPerIp`: 같은 IP에서 서로 다른 코드 30개를 시도한 뒤 31번째는 429다.
   - `responsesNeverEchoTheCode`: 404·429 본문에 코드 문자열이 없다.
-- [ ] **Step 2: 실패 확인** — `./gradlew test --tests "com.mirisallim.light.web.LightInvitationIT"`. Expected: FAIL.
-- [ ] **Step 3: 구현** — Interfaces대로 만든다.
-- [ ] **Step 4: 통과 확인** — `./gradlew test -Dopenapi.update=true`, 이어서 `./gradlew test`. Expected: PASS.
-- [ ] **Step 5: Commit** — `git commit -m "feat(api): add Light invitation lookup and join"`.
+- [x] **Step 2: 실패 확인** — `./gradlew test --tests "com.mirisallim.light.web.LightInvitationIT"`. Expected: FAIL.
+- [x] **Step 3: 구현** — Interfaces대로 만든다.
+- [x] **Step 4: 통과 확인** — `./gradlew test -Dopenapi.update=true`, 이어서 `./gradlew test`. Expected: PASS.
+- [x] **Step 5: Commit** — `git commit -m "feat(api): add Light invitation lookup and join"`.
 
 ---
 
@@ -368,7 +368,7 @@ docs/adr/0009-light-rules-follow-current-screens.md, 0010-replay-by-reissuing-to
     - `Instant submit(AuthenticatedParticipant p, UUID sessionId)`: 세션 행 락을 잡는다. 이미 제출했으면 저장된 `completed_at`을 돌려준다. 아니면 `completed_at = now`로 둔다. 그 결과 두 참여자가 모두 제출 상태면, 이 트랜잭션이 `calculator.calculate(layout, A입력, B입력)`을 한 번 호출해 `cached_result`를 저장하고 `status = READY`, `ready_at = now`로 바꾼다.
   - 컨트롤러: `GET/PATCH /sessions/{id}/me/input`, `POST /sessions/{id}/me/submit`. 제출은 `IdempotencyService.execute(participantId 문자열, "light.submit", 키, "", SubmitResponse.class, ...)`로 감싼다.
 
-- [ ] **Step 1: 실패하는 테스트 작성**
+- [x] **Step 1: 실패하는 테스트 작성**
   - `LightInputIT`:
     - `newInputIsFiveNulls`.
     - `patchReplacesWholeInputAndIsRepeatable`: 같은 PATCH를 두 번 보내도 응답이 같고, GET이 그 값을 돌려준다.
@@ -379,10 +379,10 @@ docs/adr/0009-light-rules-follow-current-screens.md, 0010-replay-by-reissuing-to
     - `expiredSessionRejectsWrites`: 만료 후 PATCH와 제출이 410이다.
     - `submitWithoutPartnerStaysCollecting`: A만 제출하면 세션은 `COLLECTING`이다.
   - `LightSubmitConcurrencyIT`(`@MockitoSpyBean LightResultCalculator`): 세션 10개 각각에서 A·B가 `CountDownLatch`로 동시에 제출한다. 모든 세션이 `READY`이고 `cached_result`가 있다. `calculate`는 정확히 10회 호출된다. 각 세션의 두 `completed_at`이 모두 non-null이다.
-- [ ] **Step 2: 실패 확인** — `./gradlew test --tests "com.mirisallim.light.*Input*" --tests "com.mirisallim.light.*Concurrency*"`. Expected: FAIL.
-- [ ] **Step 3: 구현** — Interfaces대로 만든다.
-- [ ] **Step 4: 통과 확인** — `./gradlew test -Dopenapi.update=true`, 이어서 `./gradlew test`. Expected: PASS.
-- [ ] **Step 5: Commit** — `git commit -m "feat(api): add Light autosave and serialized submit"`.
+- [x] **Step 2: 실패 확인** — `./gradlew test --tests "com.mirisallim.light.*Input*" --tests "com.mirisallim.light.*Concurrency*"`. Expected: FAIL.
+- [x] **Step 3: 구현** — Interfaces대로 만든다.
+- [x] **Step 4: 통과 확인** — `./gradlew test -Dopenapi.update=true`, 이어서 `./gradlew test`. Expected: PASS.
+- [x] **Step 5: Commit** — `git commit -m "feat(api): add Light autosave and serialized submit"`.
 
 ---
 
@@ -402,7 +402,7 @@ docs/adr/0009-light-rules-follow-current-screens.md, 0010-replay-by-reissuing-to
   - `LightResultService.result(p, sessionId)`: `READY`가 아니면 `Waiting(partnerCompleted)`, `READY`면 `ViewerResult`를 돌려준다. 컨트롤러가 `LightContent`로 문구를 입혀 `ReadyResultResponse`를 만든다.
   - 알림 컨트롤러는 `IdempotencyService.execute(participantId, "light.nudge", 키, "", NudgeResponse.class, ...)`로 감싼다.
 
-- [ ] **Step 1: 실패하는 테스트 작성**
+- [x] **Step 1: 실패하는 테스트 작성**
   - `LightStatusIT`:
     - `statusTracksJoinAndCompletion`: 생성 직후 A는 `partnerJoined=false`, B가 참여하면 true, B가 제출하면 `partnerCompleted=true`, A 쪽 `meCompleted=false`.
     - `nudgeBeforePartnerJoinsIs409`.
@@ -414,10 +414,10 @@ docs/adr/0009-light-rules-follow-current-screens.md, 0010-replay-by-reissuing-to
     - `noPartnerDataLeaksBeforeReady`: B가 고유한 답(예: `spending_style=0`, 라벨 `현재 삶과 소비 우선`)을 저장하고 제출하기 전에는, A가 받는 status·result·me/input 응답 문자열 어디에도 그 라벨과 B의 유형 이름이 없다.
     - `readyResultIsProjectedPerViewer`: 양측 제출 후 A와 B 모두 `status == "ready"`다. A의 `myType.typeCode`는 B의 `partnerType.typeCode`와 같다. `mutualHitCount`, `tagline`, `discussionTopics`는 둘이 같다. `questions`는 2개(`spending_style`, `shared_expense`)이고 `isHit`은 각자 관점이다. 문구(`typeName`, `tagline`)는 원본 파일의 문장과 같다.
     - `expiredResultIs410`.
-- [ ] **Step 2: 실패 확인** — `./gradlew test --tests "com.mirisallim.light.web.LightStatusIT" --tests "com.mirisallim.light.web.LightResultIT"`. Expected: FAIL.
-- [ ] **Step 3: 구현** — Interfaces대로 만든다. `LightResultResponse`는 `@Schema(oneOf = {WaitingResultResponse.class, ReadyResultResponse.class}, discriminatorProperty = "status")`이고, 생성된 `openapi.json`에 `oneOf`가 있는지 확인한다.
-- [ ] **Step 4: 통과 확인** — `./gradlew test -Dopenapi.update=true`, 이어서 `./gradlew test`. Expected: PASS.
-- [ ] **Step 5: Commit** — `git commit -m "feat(api): add Light status, nudge and result gate"`.
+- [x] **Step 2: 실패 확인** — `./gradlew test --tests "com.mirisallim.light.web.LightStatusIT" --tests "com.mirisallim.light.web.LightResultIT"`. Expected: FAIL.
+- [x] **Step 3: 구현** — Interfaces대로 만든다. `LightResultResponse`는 `@Schema(oneOf = {WaitingResultResponse.class, ReadyResultResponse.class}, discriminatorProperty = "status")`이고, 생성된 `openapi.json`에 `oneOf`가 있는지 확인한다.
+- [x] **Step 4: 통과 확인** — `./gradlew test -Dopenapi.update=true`, 이어서 `./gradlew test`. Expected: PASS.
+- [x] **Step 5: Commit** — `git commit -m "feat(api): add Light status, nudge and result gate"`.
 
 ---
 
@@ -435,19 +435,19 @@ docs/adr/0009-light-rules-follow-current-screens.md, 0010-replay-by-reissuing-to
   - `LightCleanupJob.purge()`: `DELETE FROM light_sessions WHERE expires_at <= :now`(참여자와 답은 cascade로 지워진다).
   - 두 job 모두 `@Scheduled(cron = "${mirisallim.cleanup.cron}")`이고, 지운 행 수만 로그에 남긴다.
 
-- [ ] **Step 1: 실패하는 테스트 작성** — `CleanupJobIT`:
+- [x] **Step 1: 실패하는 테스트 작성** — `CleanupJobIT`:
   - `purgesExpiredLightSessionsWithChildren`: 만료 세션 1개와 유효 세션 1개를 두고 시계를 옮긴 뒤 `purge()`를 부르면, 만료 세션과 그 참여자·답 행만 사라진다.
   - `purgesOldCountersAndExpiredIdempotencyRecords`.
   - `schedulingIsOffInTests`: 컨텍스트에 `SchedulingConfig` 빈이 없다.
-- [ ] **Step 2: 실패 확인** — `./gradlew test --tests "com.mirisallim.common.cleanup.*"`. Expected: 컴파일 오류.
-- [ ] **Step 3: 구현** — Interfaces대로 만든다.
-- [ ] **Step 4: 문서**
+- [x] **Step 2: 실패 확인** — `./gradlew test --tests "com.mirisallim.common.cleanup.*"`. Expected: 컴파일 오류.
+- [x] **Step 3: 구현** — Interfaces대로 만든다.
+- [x] **Step 4: 문서**
   - 진행 메모(2026-12-06): ADR 0009·0010과 §15 수정은 Task 4 직후 앞당겨 커밋했다. Task 3·4의 결정을 ADR 0011·0012로 남기려면 `AdrFormatTest`의 번호 연속 규칙 때문에 0009·0010이 먼저 있어야 했다. 이 Step에서는 README만 갱신한다.
   - ADR 0009: 배경(§15와 실제 화면이 다르다), 결정(화면 규칙을 따른다, `null` 기본값 포함), 대안(제품 스펙 §9로 바꾸고 화면도 바꾼다), 결과(화면 무변경, 제품 스펙 §9와는 어긋나 기록이 필요함).
   - ADR 0010: 생성·참여 재시도는 저장된 응답을 재생하는 대신 토큰을 새로 발급해 교체한다. 이유는 평문 토큰을 저장하지 않기 때문이다. 비용은 멱등성 키를 알면 좌석을 가져갈 수 있다는 것이고, 키는 클라이언트의 무작위 UUID이고 해시로만 저장한다.
   - 둘 다 상태는 `제안됨`으로 두고, 사용자가 PR에서 승인한다. 색인에 추가한다.
   - 설계 문서 §15 "Light 규칙의 출처" 문단을 "현재 화면 규칙을 따른다. ADR 0009와 2-1 계획의 'Light 결과 규칙' 절 참고"로 바꾼다.
   - README를 갱신한다.
-- [ ] **Step 5: 최종 검증** — `./gradlew clean spotlessCheck build`. Expected: BUILD SUCCESSFUL. `AdrFormatTest`와 `OpenApiContractIT`가 포함된다. 그다음 `git grep -n "mrs_participant=" -- src/main`이 쿠키 이름 상수 외에 토큰 값을 로그로 남기는 곳이 없음을 눈으로 확인한다.
-- [ ] **Step 6: Commit** — `git add apps/backend-spring docs/adr docs/superpowers/specs/2026-12-05-spring-backend-design.md` 후 `git commit -m "feat(api): purge expired Light data and document Light decisions"`. 문서만 따로 커밋해도 된다(`docs:`).
+- [x] **Step 5: 최종 검증** — `./gradlew clean spotlessCheck build`. Expected: BUILD SUCCESSFUL. `AdrFormatTest`와 `OpenApiContractIT`가 포함된다. 그다음 `git grep -n "mrs_participant=" -- src/main`이 쿠키 이름 상수 외에 토큰 값을 로그로 남기는 곳이 없음을 눈으로 확인한다.
+- [x] **Step 6: Commit** — `git add apps/backend-spring docs/adr docs/superpowers/specs/2026-12-05-spring-backend-design.md` 후 `git commit -m "feat(api): purge expired Light data and document Light decisions"`. 문서만 따로 커밋해도 된다(`docs:`).
 - [ ] **Step 7: PR** — 사용자 확인 후 push하고 `gh pr create --base develop`. 본문에 `Closes #<이슈번호>`, 범위(2-1만, 2-2·2-3은 후속), 알려진 한계(프론트는 아직 이전 백엔드를 호출함)를 쓴다.

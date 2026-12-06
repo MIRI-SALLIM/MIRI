@@ -27,7 +27,7 @@
 - 엔드포인트를 추가하거나 바꾼 Task는 `./gradlew test -Dopenapi.update=true`로 `openapi.json`을 갱신하고 같은 커밋에 넣는다. 그렇지 않으면 `OpenApiContractIT`가 실패한다.
 - Light의 모든 경로는 `/api/v1/light/` 아래에 둔다. 이전 경로(`/api/v1/sessions/...`)를 따라가지 않는다(§11). 응답 DTO의 필드 이름은 이전 계약의 이름을 유지해 2-3의 프론트 변경을 줄인다.
 - 의존 규칙(ArchUnit, 1단계): `light..domain..`은 Spring·JPA·Hibernate를 import하지 않는다. `..web..`은 `..persistence..`를 import하지 않는다. `light`는 `identity`를 import하지 않는다. `common`은 기능 패키지를 import하지 않는다.
-- 세션 수명 7일. 토큰과 멱등성 키는 `TokenHasher` 다이제스트로만 저장한다. 낙관적 락 `version` 컬럼은 두지 않는다. 세션의 모든 쓰기가 세션 행 비관적 락 안에서 일어나므로 필요 없다(§8의 `version`은 이 결정으로 대체).
+- 세션 수명 7일. 토큰과 멱등성 키는 `TokenHasher` 다이제스트로만 저장한다. 낙관적 락 `version` 컬럼은 두지 않는다. 세션의 모든 쓰기가 세션 행 비관적 락 안에서 일어나므로 필요 없다(§8의 `version`은 이 결정으로 대체). 예외는 첫 참여의 B 행 INSERT 하나다. 이 INSERT는 덮어쓸 기존 행이 없고 `(session_id, role)` 유니크 제약으로 직렬화되며, 경쟁에서 진 쪽이 409 `LIGHT_SLOT_TAKEN`을 받는다(Task 7).
 - 통합 테스트는 클래스 이름이 `IT`로 끝나고 `@Import(PostgresContainerConfig.class)`를 쓴다. 시간을 움직이는 테스트는 Task 2의 `MutableClock`을 쓴다.
 
 ## Light 결과 규칙 (지금 화면 기준)

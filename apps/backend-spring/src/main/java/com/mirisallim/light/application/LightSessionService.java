@@ -90,10 +90,11 @@ public class LightSessionService {
   }
 
   // Tokens are stored only as digests, so a retry cannot be answered with the first token. It
-  // gets a fresh one and the first stops working (ADR 0010).
+  // gets a fresh one and the first stops working (ADR 0010). The reissue rewrites the whole
+  // participant row, so it reads that row only after taking the session lock submit and nudge hold.
   private IssuedSession createOrReissue(String keyHash) {
     Instant now = now();
-    LightSessionEntity existing = sessions.findByCreatorKeyHash(keyHash).orElse(null);
+    LightSessionEntity existing = sessions.findByCreatorKeyHashForUpdate(keyHash).orElse(null);
     if (existing != null) {
       if (existing.expiredAt(now)) {
         throw new LightException(LightError.SESSION_EXPIRED);

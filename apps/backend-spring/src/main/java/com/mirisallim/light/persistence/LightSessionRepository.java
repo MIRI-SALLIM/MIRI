@@ -15,7 +15,9 @@ public interface LightSessionRepository extends JpaRepository<LightSessionEntity
   @Query("select s from LightSessionEntity s where s.id = :id")
   Optional<LightSessionEntity> findByIdForUpdate(UUID id);
 
-  Optional<LightSessionEntity> findByCreatorKeyHash(String creatorKeyHash);
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select s from LightSessionEntity s where s.creatorKeyHash = :creatorKeyHash")
+  Optional<LightSessionEntity> findByCreatorKeyHashForUpdate(String creatorKeyHash);
 
   boolean existsByInviteCode(String inviteCode);
 

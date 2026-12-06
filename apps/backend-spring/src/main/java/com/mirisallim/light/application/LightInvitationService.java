@@ -84,15 +84,9 @@ public class LightInvitationService {
       return new IssuedSession(LightSessionService.snapshot(session, Role.B), null);
     }
 
-    Optional<LightParticipantEntity> partner =
-        participants.findBySessionIdAndRole(session.getId(), Role.B);
     String token = secureTokens.newToken();
-    if (partner.isPresent()) {
-      LightParticipantEntity existing = partner.get();
-      if (keyHash == null || !keyHash.equals(existing.getJoinKeyHash())) {
-        throw unavailable();
-      }
-      existing.replaceToken(tokenHasher.hash(token));
+    if (participants.existsBySessionIdAndRole(session.getId(), Role.B)) {
+      reissue(session.getId(), keyHash, token);
     } else {
       participants.saveAndFlush(
           new LightParticipantEntity(
@@ -104,6 +98,19 @@ public class LightInvitationService {
               clock.instant().truncatedTo(ChronoUnit.MICROS)));
     }
     return new IssuedSession(LightSessionService.snapshot(session, Role.B), token);
+  }
+
+  // The reissue rewrites the whole participant row, so it reads that row only after taking the
+  // session lock submit and nudge hold. A first join takes no lock: the unique slot decides a race
+  // and the loser gets LIGHT_SLOT_TAKEN.
+  private void reissue(UUID sessionId, @Nullable String keyHash, String token) {
+    sessions.findByIdForUpdate(sessionId).orElseThrow(LightInvitationService::unavailable);
+    LightParticipantEntity partner =
+        participants.findBySessionIdAndRole(sessionId, Role.B).orElseThrow();
+    if (keyHash == null || !keyHash.equals(partner.getJoinKeyHash())) {
+      throw unavailable();
+    }
+    partner.replaceToken(tokenHasher.hash(token));
   }
 
   // Malformed, unknown and expired codes answer the same 404 as a taken slot, so the response

@@ -14,12 +14,16 @@ import com.mirisallim.light.application.AuthenticatedParticipant;
 import com.mirisallim.light.application.LightAccess;
 import com.mirisallim.light.application.LightError;
 import com.mirisallim.light.domain.Role;
+import com.mirisallim.support.LockWaits;
 import com.mirisallim.support.MutableClock;
 import com.mirisallim.support.MutableClockConfig;
 import com.mirisallim.support.PostgresContainerConfig;
 import jakarta.servlet.http.Cookie;
 import java.time.Duration;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.ThreadLocalRandom;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
@@ -129,6 +133,44 @@ class LightSessionIT {
     mvc.perform(get("/api/v1/light/me/session").cookie(new Cookie(COOKIE, cookieValue(second))))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.id").value(sessionId(first).toString()));
+  }
+
+  @Test
+  void createRetryKeepsWhatASessionWriterCommittedMeanwhile() throws Exception {
+    String key = UUID.randomUUID().toString();
+    UUID sessionId = sessionId(create(key).andExpect(status().isCreated()).andReturn());
+
+    ExecutorService pool = Executors.newSingleThreadExecutor();
+    try {
+      Future<MvcResult> retry =
+          transactions.execute(status -> {
+            // Plays a submit by A: it holds the session row and completes A before committing.
+            jdbc.sql("select id from light_sessions where id = :id for update")
+                .param("id", sessionId)
+                .query(UUID.class)
+                .single();
+            jdbc.sql(
+                    "update light_participants set completed_at = now()"
+                        + " where session_id = :id and role = 'A'")
+                .param("id", sessionId)
+                .update();
+            Future<MvcResult> started = pool.submit(() -> create(key).andReturn());
+            LockWaits.await(jdbc, 1, "%light_%");
+            return started;
+          });
+
+      assertThat(retry.get().getResponse().getStatus()).isEqualTo(201);
+    } finally {
+      pool.shutdownNow();
+    }
+    assertThat(
+            jdbc.sql(
+                    "select completed_at is not null from light_participants"
+                        + " where session_id = :id and role = 'A'")
+                .param("id", sessionId)
+                .query(Boolean.class)
+                .single())
+        .isTrue();
   }
 
   @Test

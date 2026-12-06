@@ -7,12 +7,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.mirisallim.light.domain.InviteCodes;
+import com.mirisallim.support.LockWaits;
 import com.mirisallim.support.MutableClock;
 import com.mirisallim.support.MutableClockConfig;
 import com.mirisallim.support.PostgresContainerConfig;
 import jakarta.servlet.http.Cookie;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -200,7 +200,7 @@ class LightInvitationIT {
                 started.add(
                     pool.submit(() -> join(code, UUID.randomUUID().toString(), null).andReturn()));
               }
-              awaitParkedInserts(2);
+              LockWaits.await(jdbc, 2, "insert into light_participants%");
               return started;
             });
 
@@ -226,6 +226,47 @@ class LightInvitationIT {
     } finally {
       pool.shutdownNow();
     }
+  }
+
+  @Test
+  void joinRetryKeepsWhatASessionWriterCommittedMeanwhile() throws Exception {
+    MvcResult created = create();
+    UUID sessionId = sessionId(created);
+    String code = invitationCode(created);
+    String key = UUID.randomUUID().toString();
+    join(code, key, null).andExpect(status().isOk());
+
+    ExecutorService pool = Executors.newSingleThreadExecutor();
+    try {
+      Future<MvcResult> retry =
+          transactions.execute(status -> {
+            // Plays a submit by B: it holds the session row and completes B before committing.
+            jdbc.sql("select id from light_sessions where id = :id for update")
+                .param("id", sessionId)
+                .query(UUID.class)
+                .single();
+            jdbc.sql(
+                    "update light_participants set completed_at = now()"
+                        + " where session_id = :id and role = 'B'")
+                .param("id", sessionId)
+                .update();
+            Future<MvcResult> started = pool.submit(() -> join(code, key, null).andReturn());
+            LockWaits.await(jdbc, 1, "%light_%");
+            return started;
+          });
+
+      assertThat(retry.get().getResponse().getStatus()).isEqualTo(200);
+    } finally {
+      pool.shutdownNow();
+    }
+    assertThat(
+            jdbc.sql(
+                    "select completed_at is not null from light_participants"
+                        + " where session_id = :id and role = 'B'")
+                .param("id", sessionId)
+                .query(Boolean.class)
+                .single())
+        .isTrue();
   }
 
   @Test
@@ -271,27 +312,6 @@ class LightInvitationIT {
     for (MvcResult result : results) {
       assertThat(result.getResponse().getContentAsString()).doesNotContainIgnoringCase(code);
     }
-  }
-
-  private void awaitParkedInserts(int expected) {
-    Instant deadline = Instant.now().plusSeconds(10);
-    while (Instant.now().isBefore(deadline)) {
-      // Statistics views are snapshotted once per transaction, and this runs inside one.
-      jdbc.sql("select pg_stat_clear_snapshot()").query().listOfRows();
-      int parked =
-          jdbc.sql(
-                  """
-                  select count(*) from pg_stat_activity
-                  where wait_event_type = 'Lock' and query ilike 'insert into light_participants%'
-                  """)
-              .query(Integer.class)
-              .single();
-      if (parked >= expected) {
-        return;
-      }
-      Thread.onSpinWait();
-    }
-    throw new AssertionError("joins never reached their insert");
   }
 
   private MvcResult create() throws Exception {

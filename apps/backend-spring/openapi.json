@@ -1,9 +1,177 @@
 {
-  "components" : { },
+  "components" : {
+    "schemas" : {
+      "OptionView" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "QuestionSetResponse" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "questions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/QuestionView"
+            },
+            "type" : "array"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "QuestionView" : {
+        "properties" : {
+          "category" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "options" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OptionView"
+            },
+            "type" : "array"
+          },
+          "order" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "subText" : {
+            "type" : "string"
+          },
+          "target" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SessionResponse" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "invitationCode" : {
+            "type" : "string"
+          },
+          "myRole" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      }
+    }
+  },
   "info" : {
     "title" : "미리살림 API",
     "version" : "v1"
   },
   "openapi" : "3.1.0",
-  "paths" : { }
+  "paths" : {
+    "/api/v1/light/me/session" : {
+      "get" : {
+        "operationId" : "current",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "light-session-controller" ]
+      }
+    },
+    "/api/v1/light/questions" : {
+      "get" : {
+        "operationId" : "questions",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "version",
+          "required" : false,
+          "schema" : {
+            "default" : "light-v1",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuestionSetResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "light-question-controller" ]
+      }
+    },
+    "/api/v1/light/sessions" : {
+      "post" : {
+        "operationId" : "create",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "light-session-controller" ]
+      }
+    }
+  }
 }

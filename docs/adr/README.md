@@ -28,3 +28,7 @@
 | [0006-money-as-won-integer.md](0006-money-as-won-integer.md) | 금액은 원 단위 정수(`BigDecimal`, `NUMERIC(19,0)`) | 승인됨 |
 | [0007-no-hexagonal-architecture.md](0007-no-hexagonal-architecture.md) | 헥사고날 대신 기능별 패키지와 계층 | 승인됨 |
 | [0008-origin-check-instead-of-csrf-token.md](0008-origin-check-instead-of-csrf-token.md) | CSRF 토큰 대신 `SameSite=Lax`와 Origin 정확 일치 검사 | 승인됨 |
+| [0009-light-rules-follow-current-screens.md](0009-light-rules-follow-current-screens.md) | Light 결과 규칙은 현재 화면과 이전 백엔드를 따름 | 제안됨 |
+| [0010-replay-by-reissuing-token.md](0010-replay-by-reissuing-token.md) | 생성·참여 재시도는 토큰을 새로 발급해 교체 | 제안됨 |
+| [0011-rate-limit-fixed-window-in-postgres.md](0011-rate-limit-fixed-window-in-postgres.md) | 속도 제한은 PostgreSQL 고정 창 카운터, 호출자와 별도 커밋 | 제안됨 |
+| [0012-idempotency-claim-row-and-replay.md](0012-idempotency-claim-row-and-replay.md) | 멱등성은 1분 임대 선점 행과 24시간 응답 재생 | 제안됨 |

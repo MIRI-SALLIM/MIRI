@@ -33,3 +33,4 @@
 | [0011-rate-limit-fixed-window-in-postgres.md](0011-rate-limit-fixed-window-in-postgres.md) | 속도 제한은 PostgreSQL 고정 창 카운터, 호출자와 별도 커밋 | 제안됨 |
 | [0012-idempotency-claim-row-and-replay.md](0012-idempotency-claim-row-and-replay.md) | 멱등성은 1분 임대 선점 행과 24시간 응답 재생 | 제안됨 |
 | [0013-participant-auth-scoped-to-light-chain.md](0013-participant-auth-scoped-to-light-chain.md) | 참여자 인증 필터·공급자는 빈이 아니라 Light 체인 안에서만 생성 | 제안됨 |
+| [0014-result-gate-as-sealed-response.md](0014-result-gate-as-sealed-response.md) | 결과 공개 게이트는 sealed 응답 타입과 `oneOf`로 강제 | 제안됨 |

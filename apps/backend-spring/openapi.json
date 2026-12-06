@@ -1,6 +1,41 @@
 {
   "components" : {
     "schemas" : {
+      "ComparisonView" : {
+        "properties" : {
+          "isHit" : {
+            "type" : "boolean"
+          },
+          "isMatch" : {
+            "type" : "boolean"
+          },
+          "myAnswer" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "myAnswerLabel" : {
+            "type" : "string"
+          },
+          "myGuess" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "partnerAnswer" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "partnerAnswerLabel" : {
+            "type" : "string"
+          },
+          "questionId" : {
+            "type" : "string"
+          },
+          "questionText" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "InputResponse" : {
         "properties" : {
           "answers" : {
@@ -30,6 +65,62 @@
             "type" : "string"
           },
           "mode" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "LightResultResponse" : {
+        "discriminator" : {
+          "mapping" : {
+            "ready" : "#/components/schemas/ReadyResultResponse",
+            "waiting" : "#/components/schemas/WaitingResultResponse"
+          },
+          "propertyName" : "status"
+        },
+        "oneOf" : [ {
+          "$ref" : "#/components/schemas/WaitingResultResponse"
+        }, {
+          "$ref" : "#/components/schemas/ReadyResultResponse"
+        } ]
+      },
+      "LightResultView" : {
+        "properties" : {
+          "discussionTopics" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "mutualHitCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "myType" : {
+            "$ref" : "#/components/schemas/TypeView"
+          },
+          "partnerType" : {
+            "$ref" : "#/components/schemas/TypeView"
+          },
+          "questionCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "questions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ComparisonView"
+            },
+            "type" : "array"
+          },
+          "tagline" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "NudgeResponse" : {
+        "properties" : {
+          "status" : {
             "type" : "string"
           }
         },
@@ -102,6 +193,18 @@
         },
         "type" : "object"
       },
+      "ReadyResultResponse" : {
+        "properties" : {
+          "result" : {
+            "$ref" : "#/components/schemas/LightResultView"
+          },
+          "status" : {
+            "enum" : [ "ready" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "SaveInputRequest" : {
         "properties" : {
           "answers" : {
@@ -156,6 +259,28 @@
         },
         "type" : "object"
       },
+      "SessionStatusResponse" : {
+        "properties" : {
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "meCompleted" : {
+            "type" : "boolean"
+          },
+          "partnerCompleted" : {
+            "type" : "boolean"
+          },
+          "partnerJoined" : {
+            "type" : "boolean"
+          },
+          "partnerNudgedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "SubmitResponse" : {
         "properties" : {
           "completedAt" : {
@@ -163,6 +288,53 @@
             "type" : "string"
           },
           "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "TypeView" : {
+        "properties" : {
+          "mgmt" : {
+            "type" : "string"
+          },
+          "mgmtDescription" : {
+            "type" : "string"
+          },
+          "mgmtLabel" : {
+            "type" : "string"
+          },
+          "recommendation" : {
+            "type" : "string"
+          },
+          "time" : {
+            "type" : "string"
+          },
+          "timeDescription" : {
+            "type" : "string"
+          },
+          "timeLabel" : {
+            "type" : "string"
+          },
+          "typeCode" : {
+            "type" : "string"
+          },
+          "typeDescription" : {
+            "type" : "string"
+          },
+          "typeName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "WaitingResultResponse" : {
+        "properties" : {
+          "partnerCompleted" : {
+            "type" : "boolean"
+          },
+          "status" : {
+            "enum" : [ "waiting" ],
             "type" : "string"
           }
         },
@@ -400,6 +572,94 @@
           }
         },
         "tags" : [ "light-input-controller" ]
+      }
+    },
+    "/api/v1/light/sessions/{id}/nudge" : {
+      "post" : {
+        "operationId" : "nudge",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NudgeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "light-status-controller" ]
+      }
+    },
+    "/api/v1/light/sessions/{id}/result" : {
+      "get" : {
+        "operationId" : "result",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LightResultResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "light-result-controller" ]
+      }
+    },
+    "/api/v1/light/sessions/{id}/status" : {
+      "get" : {
+        "operationId" : "status",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionStatusResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "light-status-controller" ]
       }
     }
   }

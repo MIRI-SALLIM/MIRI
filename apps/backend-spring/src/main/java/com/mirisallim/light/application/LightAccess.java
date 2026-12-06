@@ -32,4 +32,10 @@ public class LightAccess {
     }
     return session;
   }
+
+  // An idempotent replay answers from the stored response without reaching a service, so callers
+  // run this before the replay can happen.
+  public void checkOwnActive(AuthenticatedParticipant participant, UUID pathSessionId) {
+    requireOwnActive(participant, pathSessionId, false);
+  }
 }

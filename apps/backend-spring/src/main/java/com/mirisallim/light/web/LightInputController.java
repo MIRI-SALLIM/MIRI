@@ -2,6 +2,7 @@ package com.mirisallim.light.web;
 
 import com.mirisallim.common.idempotency.IdempotencyService;
 import com.mirisallim.light.application.AuthenticatedParticipant;
+import com.mirisallim.light.application.LightAccess;
 import com.mirisallim.light.application.LightInputService;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
@@ -21,10 +22,13 @@ import org.springframework.web.bind.annotation.RestController;
 class LightInputController {
 
   private final LightInputService inputs;
+  private final LightAccess access;
   private final IdempotencyService idempotency;
 
-  LightInputController(LightInputService inputs, IdempotencyService idempotency) {
+  LightInputController(
+      LightInputService inputs, LightAccess access, IdempotencyService idempotency) {
     this.inputs = inputs;
+    this.access = access;
     this.idempotency = idempotency;
   }
 
@@ -49,6 +53,7 @@ class LightInputController {
       @PathVariable UUID id,
       @RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey,
       @AuthenticationPrincipal @Parameter(hidden = true) AuthenticatedParticipant participant) {
+    access.checkOwnActive(participant, id);
     return idempotency.execute(
         participant.participantId().toString(),
         "light.submit",

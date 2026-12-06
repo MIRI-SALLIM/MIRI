@@ -109,6 +109,27 @@ class LightStatusIT {
   }
 
   @Test
+  void nudgeReplayStillChecksSessionAndExpiry() throws Exception {
+    Participant a = light.create();
+    light.join(a);
+    Participant other = light.create();
+    String key = UUID.randomUUID().toString();
+    clock.advance(Duration.ofDays(7).minusHours(1));
+    light.nudge(a, key).andExpect(status().isOk());
+
+    light
+        .nudge(new Participant(other.sessionId(), a.token(), other.invitationCode()), key)
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.code").value("LIGHT_SESSION_NOT_FOUND"));
+
+    clock.advance(Duration.ofHours(2));
+    light
+        .nudge(a, key)
+        .andExpect(status().isGone())
+        .andExpect(jsonPath("$.code").value("SESSION_EXPIRED"));
+  }
+
+  @Test
   void nudgeToCompletedPartnerIs409() throws Exception {
     Participant a = light.create();
     Participant b = light.join(a);

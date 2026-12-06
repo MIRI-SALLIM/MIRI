@@ -148,6 +148,25 @@ class LightInputIT {
   }
 
   @Test
+  void submitReplayStillChecksSessionAndExpiry() throws Exception {
+    Participant x = create();
+    Participant y = create();
+    String key = UUID.randomUUID().toString();
+    clock.advance(Duration.ofDays(7).minusHours(1));
+    mvc.perform(submitRequest(x, x.sessionId()).header("Idempotency-Key", key))
+        .andExpect(status().isOk());
+
+    mvc.perform(submitRequest(x, y.sessionId()).header("Idempotency-Key", key))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.code").value("LIGHT_SESSION_NOT_FOUND"));
+
+    clock.advance(Duration.ofHours(2));
+    mvc.perform(submitRequest(x, x.sessionId()).header("Idempotency-Key", key))
+        .andExpect(status().isGone())
+        .andExpect(jsonPath("$.code").value("SESSION_EXPIRED"));
+  }
+
+  @Test
   void cannotReadOrWriteOtherSession() throws Exception {
     Participant x = create();
     Participant y = create();

@@ -2,6 +2,7 @@ package com.mirisallim.light.web;
 
 import com.mirisallim.common.idempotency.IdempotencyService;
 import com.mirisallim.light.application.AuthenticatedParticipant;
+import com.mirisallim.light.application.LightAccess;
 import com.mirisallim.light.application.LightStatusService;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.UUID;
@@ -18,10 +19,13 @@ import org.springframework.web.bind.annotation.RestController;
 class LightStatusController {
 
   private final LightStatusService statuses;
+  private final LightAccess access;
   private final IdempotencyService idempotency;
 
-  LightStatusController(LightStatusService statuses, IdempotencyService idempotency) {
+  LightStatusController(
+      LightStatusService statuses, LightAccess access, IdempotencyService idempotency) {
     this.statuses = statuses;
+    this.access = access;
     this.idempotency = idempotency;
   }
 
@@ -38,6 +42,7 @@ class LightStatusController {
       @PathVariable UUID id,
       @RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey,
       @AuthenticationPrincipal @Parameter(hidden = true) AuthenticatedParticipant participant) {
+    access.checkOwnActive(participant, id);
     return idempotency.execute(
         participant.participantId().toString(),
         "light.nudge",

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** `apps/backend-spring`에 Light(3분 모드) 전체 흐름(세션 생성, 초대 참여, 자동 저장, 제출, 상태 폴링, 알림, 결과 공개)을 새 API로 구현하고, 그 아래에 이후 단계가 재사용할 공통 인프라(토큰 해시, 속도 제한, 멱등성, 만료 정리)와 1단계에서 남긴 MVC 표준 예외 처리를 깐다.
+**Goal:** `apps/backend-spring`에 Light(3분 모드) 전체 흐름(세션 생성, 초대 참여, 자동 저장, 제출, 상태 폴링, 결과 공개)을 새 API로 구현하고, 그 아래에 이후 단계가 재사용할 공통 인프라(토큰 해시, 속도 제한, 멱등성, 만료 정리)와 1단계에서 남긴 MVC 표준 예외 처리를 깐다.
 
 **Architecture:** `common`(횡단 인프라)과 `light`(`domain`/`application`/`persistence`/`web`)만 채운다. `/api/v1/light/**`는 1단계 기본 거부 체인보다 앞선 별도 `SecurityFilterChain`이 `mrs_participant` 쿠키로 익명 참여자를 인증한다. 결과 계산은 Spring·JPA를 모르는 `light.domain`의 순수 클래스가 하고, 동시 제출은 세션 행 `PESSIMISTIC_WRITE`로 직렬화한다.
 
@@ -62,15 +62,14 @@
 | PATCH | `/api/v1/light/sessions/{id}/me/input` | 쿠키 | 200 `InputResponse` | 409 `INPUT_LOCKED`, 422 |
 | POST | `/api/v1/light/sessions/{id}/me/submit` (`Idempotency-Key` 선택) | 쿠키 | 200 `SubmitResponse` | 410 |
 | GET | `/api/v1/light/sessions/{id}/status` | 쿠키 | 200 `SessionStatusResponse` | 410 |
-| POST | `/api/v1/light/sessions/{id}/nudge` (`Idempotency-Key` 선택) | 쿠키 | 200 `NudgeResponse` | 409 `NUDGE_TARGET_UNAVAILABLE`, 429 `NUDGE_RATE_LIMITED` |
 | GET | `/api/v1/light/sessions/{id}/result` | 쿠키 | 200 `WaitingResultResponse` 또는 `ReadyResultResponse` | 410 |
 
 DTO(모두 `light.web` 아래 record):
 - `SessionResponse(UUID id, String invitationCode, String myRole, String status, Instant createdAt, Instant expiresAt)`: `myRole`은 `"A"`/`"B"`, `status`는 `"collecting"`/`"ready"`, `invitationCode`는 6자리 원문이다.
 - `InvitationResponse(String mode, String duration, Instant expiresAt)`: `mode = "light"`, `duration = "3분"`.
 - `InputResponse(List<Integer> answers, List<Integer> guesses)`, `SaveInputRequest(@NotNull @Size(max = 20) List<@Min(0) @Max(3) Integer> answers, 같은 제약의 guesses)`.
-- `SubmitResponse(String status = "submitted", Instant completedAt)`, `NudgeResponse(String status = "sent")`.
-- `SessionStatusResponse(boolean meCompleted, boolean partnerJoined, boolean partnerCompleted, Instant partnerNudgedAt, Instant expiresAt)`: `partnerNudgedAt`는 상대가 나에게 알림을 보낸 시각이다.
+- `SubmitResponse(String status = "submitted", Instant completedAt)`.
+- `SessionStatusResponse(boolean meCompleted, boolean partnerJoined, boolean partnerCompleted, Instant expiresAt)`. 알림(nudge)은 두지 않는다([ADR 0017](../../adr/0017-no-nudge-in-light.md)).
 - `WaitingResultResponse(String status = "waiting", boolean partnerCompleted)`: **이 두 필드만** 가진다. `ReadyResultResponse(String status = "ready", LightResultView result)`. 둘은 `sealed interface LightResultResponse`를 구현하고, OpenAPI에는 `oneOf`와 `discriminator(status)`로 나타난다.
 - `LightResultView(int questionCount, int mutualHitCount, String tagline, TypeView myType, TypeView partnerType, List<String> discussionTopics, List<ComparisonView> questions)`, `TypeView(typeCode, typeName, typeDescription, recommendation, time, timeLabel, timeDescription, mgmt, mgmtLabel, mgmtDescription)`(모두 String), `ComparisonView(String questionId, String questionText, Integer myAnswer, String myAnswerLabel, Integer partnerAnswer, String partnerAnswerLabel, Integer myGuess, boolean isHit, boolean isMatch)`. JSON 필드 이름이 `isHit`·`isMatch`가 되도록 `@JsonProperty`를 붙인다.
 - `QuestionSetResponse(String version, String title, String description, List<QuestionView> questions)`, `QuestionView(String id, int order, String category, String target, String text, String subText, String type, List<OptionView> options)`, `OptionView(String label, String value, String description)`.
@@ -275,10 +274,10 @@ docs/adr/0009-light-rules-follow-current-screens.md, 0010-replay-by-reissuing-to
 - Produces:
   - SQL `V3__light.sql`:
     - `light_sessions(id uuid pk, invite_code char(6) unique not null, question_set_version text not null, status text not null check (status in ('COLLECTING','READY')), created_at timestamptz not null, expires_at timestamptz not null, creator_key_hash text unique, ready_at timestamptz, cached_result jsonb, check ((status = 'READY') = (cached_result is not null)))`. `expires_at`에 인덱스를 둔다.
-    - `light_participants(id uuid pk, session_id uuid not null references light_sessions on delete cascade, role char(1) not null check (role in ('A','B')), token_hash text unique not null, join_key_hash text, created_at timestamptz not null, completed_at timestamptz, last_nudged_at timestamptz, unique (session_id, role))`.
+    - `light_participants(id uuid pk, session_id uuid not null references light_sessions on delete cascade, role char(1) not null check (role in ('A','B')), token_hash text unique not null, join_key_hash text, created_at timestamptz not null, completed_at timestamptz, unique (session_id, role))`.
     - `light_answers(participant_id uuid references light_participants on delete cascade, question_index smallint, answer_value smallint check (answer_value between 0 and 3), guess_value smallint check (guess_value between 0 and 3), primary key (participant_id, question_index))`.
   - `LightSessionRepository.findByIdForUpdate(UUID)`: `@Lock(PESSIMISTIC_WRITE)`. `cached_result`는 `@JdbcTypeCode(SqlTypes.JSON)`로 `LightComparison`을 매핑한다.
-  - `enum LightError implements ErrorCode`: `PARTICIPANT_UNAUTHORIZED`(401), `LIGHT_SESSION_NOT_FOUND`(404), `INVITATION_UNAVAILABLE`(404), `QUESTION_SET_NOT_FOUND`(404), `SELF_INVITATION`(409), `LIGHT_SLOT_TAKEN`(409), `INPUT_LOCKED`(409), `NUDGE_TARGET_UNAVAILABLE`(409), `SESSION_EXPIRED`(410), `NUDGE_RATE_LIMITED`(429). `LightException extends DomainException`, 생성자 `(ErrorCode)`.
+  - `enum LightError implements ErrorCode`: `PARTICIPANT_UNAUTHORIZED`(401), `LIGHT_SESSION_NOT_FOUND`(404), `INVITATION_UNAVAILABLE`(404), `QUESTION_SET_NOT_FOUND`(404), `SELF_INVITATION`(409), `LIGHT_SLOT_TAKEN`(409), `INPUT_LOCKED`(409), `SESSION_EXPIRED`(410). `LightException extends DomainException`, 생성자 `(ErrorCode)`.
   - `record AuthenticatedParticipant(UUID participantId, UUID sessionId, Role role)`.
   - `@Component LightContent`: 시작할 때 두 JSON을 읽는다. `Optional<QuestionSet> questions(String version)`, `LightQuestionLayout layout()`(id로 인덱스를 찾는다), 문구 조회 `typeCopy(ParticipantType)`, `tagline(TaglineTier)`, `topic(TopicKey)`, `questionText(String id)`, `optionLabel(String id, int index)`. 질문 JSON은 `apps/backend/config/light_questions.json`에서 `rep`만 뺀 사본이다. 문구 JSON은 `light_types.json`의 `axes`·`types`와, `light_result.py`의 태그라인 4개와 대화 주제 5개를 글자 그대로 옮긴다.
   - `@ConfigurationProperties("mirisallim.light") record LightProperties(Duration sessionTtl, boolean cookieSecure, RateLimitRule create, RateLimitRule invitePerCode, RateLimitRule invitePerIp)`. `application.yml`의 기본값은 `session-ttl: 7d`, `cookie-secure: true`, 그리고 `create` IP당 60분에 20회, `invitePerCode` (IP, 코드)당 10분에 5회, `invitePerIp` IP당 10분에 30회다.
@@ -386,7 +385,9 @@ docs/adr/0009-light-rules-follow-current-screens.md, 0010-replay-by-reissuing-to
 
 ---
 
-### Task 9: 상태, 알림, 결과 공개 게이트
+### Task 9: 상태, 결과 공개 게이트
+
+진행 메모(2026-12-08): 이 Task에서 알림(`POST /sessions/{id}/nudge`, `partnerNudgedAt`, `last_nudged_at`, 24시간 제한)을 구현해 Step 5의 커밋으로 넣었다가 [ADR 0017](../../adr/0017-no-nudge-in-light.md)에 따라 같은 PR에서 뺐다. 익명 참여자에게는 연락 수단이 없어 화면을 닫은 상대에게 닿지 않기 때문이다. 아래 내용은 알림을 뺀 상태를 적었고, Step 5의 커밋 메시지만 당시 그대로 둔다. `last_nudged_at`은 V3가 아직 어디에도 적용되지 않았으므로 새 마이그레이션 없이 `V3__light.sql`에서 지웠다.
 
 **Files:**
 - Create: `light/application/{LightStatusService,LightResultService}.java`, `light/web/{LightStatusController,LightResultController}.java`, 결과 DTO
@@ -394,21 +395,15 @@ docs/adr/0009-light-rules-follow-current-screens.md, 0010-replay-by-reissuing-to
 - Test: `light/web/LightStatusIT.java`, `light/web/LightResultIT.java`
 
 **Interfaces:**
-- Consumes: Task 6 `LightAccess`, `LightContent`, Task 5 `LightComparison.forViewer`, Task 4 `IdempotencyService`.
+- Consumes: Task 6 `LightAccess`, `LightContent`, Task 5 `LightComparison.forViewer`.
 - Produces:
   - `LightStatusService`:
-    - `StatusSnapshot status(p, sessionId)`(`record StatusSnapshot(boolean meCompleted, boolean partnerJoined, boolean partnerCompleted, Instant partnerNudgedAt, Instant expiresAt)`).
-    - `void nudge(p, sessionId)`: 상대가 없거나 이미 제출했으면 409 `NUDGE_TARGET_UNAVAILABLE`다. 그 밖에는 `UPDATE light_participants SET last_nudged_at = :now WHERE id = :sender AND (last_nudged_at IS NULL OR last_nudged_at <= :now - interval '24 hours')`를 실행하고, 갱신된 행이 0개면 429 `NUDGE_RATE_LIMITED`다.
+    - `StatusSnapshot status(p, sessionId)`(`record StatusSnapshot(boolean meCompleted, boolean partnerJoined, boolean partnerCompleted, Instant expiresAt)`).
   - `LightResultService.result(p, sessionId)`: `READY`가 아니면 `Waiting(partnerCompleted)`, `READY`면 `ViewerResult`를 돌려준다. 컨트롤러가 `LightContent`로 문구를 입혀 `ReadyResultResponse`를 만든다.
-  - 알림 컨트롤러는 `IdempotencyService.execute(participantId, "light.nudge", 키, "", NudgeResponse.class, ...)`로 감싼다.
 
 - [x] **Step 1: 실패하는 테스트 작성**
   - `LightStatusIT`:
     - `statusTracksJoinAndCompletion`: 생성 직후 A는 `partnerJoined=false`, B가 참여하면 true, B가 제출하면 `partnerCompleted=true`, A 쪽 `meCompleted=false`.
-    - `nudgeBeforePartnerJoinsIs409`.
-    - `nudgeShowsOnPartnerStatusAndIsLimitedPer24h`: A가 알림을 보내면 200이고, B의 `partnerNudgedAt`이 지금 시각이다. 23시간 뒤 다시 보내면 429, 24시간 뒤에는 200이다.
-    - `nudgeReplayWithSameKeyReturns200`: 같은 키로 즉시 다시 보내면 429가 아니라 200이다.
-    - `nudgeToCompletedPartnerIs409`.
   - `LightResultIT`:
     - `waitingResponseHasExactlyTwoFields`: A만 제출했을 때 A와 B 모두 응답 JSON의 키 집합이 정확히 `{status, partnerCompleted}`이고 `status == "waiting"`이다.
     - `noPartnerDataLeaksBeforeReady`: B가 고유한 답(예: `spending_style=0`, 라벨 `현재 삶과 소비 우선`)을 저장하고 제출하기 전에는, A가 받는 status·result·me/input 응답 문자열 어디에도 그 라벨과 B의 유형 이름이 없다.

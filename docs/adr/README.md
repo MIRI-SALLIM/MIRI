@@ -37,4 +37,4 @@
 | [0015-one-light-session-cookie-per-browser.md](0015-one-light-session-cookie-per-browser.md) | 한 브라우저는 진행 중인 Light 세션 하나만 쓰고 쿠키는 덮어씀 | 승인됨 |
 | [0016-first-join-relies-on-unique-slot.md](0016-first-join-relies-on-unique-slot.md) | 첫 참여는 세션 락 대신 유니크 제약으로 경쟁을 가름 | 승인됨 |
 | [0017-no-nudge-in-light.md](0017-no-nudge-in-light.md) | Light에는 알림(nudge)을 두지 않고 재촉은 초대 링크 재공유로 함 | 승인됨 |
-| [0018-expiry-cleanup-as-hourly-job.md](0018-expiry-cleanup-as-hourly-job.md) | 만료 데이터는 요청 경로가 아니라 매시 정리 작업으로 삭제 | 제안됨 |
+| [0018-expiry-cleanup-as-hourly-job.md](0018-expiry-cleanup-as-hourly-job.md) | 만료 데이터는 요청 경로가 아니라 매시 정리 작업으로 삭제 | 승인됨 |

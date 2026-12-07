@@ -448,4 +448,4 @@ docs/adr/0009-light-rules-follow-current-screens.md, 0010-replay-by-reissuing-to
   - README를 갱신한다.
 - [x] **Step 5: 최종 검증** — `./gradlew clean spotlessCheck build`. Expected: BUILD SUCCESSFUL. `AdrFormatTest`와 `OpenApiContractIT`가 포함된다. 그다음 `git grep -n "mrs_participant=" -- src/main`이 쿠키 이름 상수 외에 토큰 값을 로그로 남기는 곳이 없음을 눈으로 확인한다.
 - [x] **Step 6: Commit** — `git add apps/backend-spring docs/adr docs/superpowers/specs/2026-12-05-spring-backend-design.md` 후 `git commit -m "feat(api): purge expired Light data and document Light decisions"`. 문서만 따로 커밋해도 된다(`docs:`).
-- [ ] **Step 7: PR** — 사용자 확인 후 push하고 `gh pr create --base develop`. 본문에 `Closes #<이슈번호>`, 범위(2-1만, 2-2·2-3은 후속), 알려진 한계(프론트는 아직 이전 백엔드를 호출함)를 쓴다.
+- [x] **Step 7: PR** — 사용자 확인 후 push하고 `gh pr create --base develop`. 본문에 `Closes #<이슈번호>`, 범위(2-1만, 2-2·2-3은 후속), 알려진 한계(프론트는 아직 이전 백엔드를 호출함)를 쓴다. PR #124로 2026-12-08 develop에 병합(`53a3355`). develop은 기본 브랜치가 아니라 이슈 #123은 직접 닫았다.

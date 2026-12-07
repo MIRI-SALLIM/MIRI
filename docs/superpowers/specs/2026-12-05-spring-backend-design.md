@@ -97,7 +97,7 @@ com.mirisallim
 
 **light**
 - `light_sessions`(id uuid, invite_code 유니크, question_set_version, status, `version` 낙관적 락, expires_at, creator_idempotency_key 유니크, cached_result jsonb)
-- `light_participants`(session_id, role A/B 복합 유니크, token_hash 유니크, completed_at, last_nudged_at)
+- `light_participants`(session_id, role A/B 복합 유니크, token_hash 유니크, completed_at)
 - `light_answers`(participant_id, question_id 복합 PK, answer_value, guess_value: NULL 허용, 값 범위 CHECK)
 
 **deep** (구현 계획 단계에서 제품 스펙을 보고 상세화)
@@ -127,7 +127,7 @@ com.mirisallim
 - **인증 구조 [결정]**: `SecurityFilterChain`을 둘로 나눈다. ① `/api/v1/light/**`는 참여자 토큰 필터(익명, `light_participants.token_hash`로 조회), ② 사용자 API와 `/api/v1/deep/**`는 Kakao 서버 세션 필터(`auth_sessions.token_hash`로 조회). 쿠키 이름과 저장 테이블이 서로 다르고, `light`는 `identity`에 의존하지 않는다. 토큰 해시 계산은 `common`의 공용 클래스를 쓴다. 인증 흐름은 Spring Security(필터 체인, `Authentication`, `AuthenticationProvider`)를 그대로 쓰고 토큰 저장만 직접 만든다. Kakao 로그인의 `state`는 `AuthorizationRequestRepository`를 DB 기반으로 구현해 한 번만 소비되게 한다(§9).
 - 인증 쿠키는 `HttpOnly`, `Secure`, `SameSite=Lax`. 서버에는 비밀값(pepper)을 섞은 HMAC-SHA-256 다이제스트만 저장하고 평문 토큰은 로그에 남기지 않는다.
 - 변경 요청은 허용된 `Origin`을 검사한다. 모든 응답에 `Cache-Control: no-store`, CSP·HSTS 등 보안 헤더 적용.
-- 초대 코드 참여 시도, 로그인 시도, 알림 발송은 DB 카운터 기반 속도 제한(프로세스 메모리 금지).
+- 초대 코드 참여 시도, 로그인 시도는 DB 카운터 기반 속도 제한(프로세스 메모리 금지).
 - 존재하지 않음/만료/이미 참여 완료는 외부에서 구분하기 어려운 공통 오류로 응답.
 - 로그, 분석 이벤트에 답변·금액·쿠키를 남기지 않는다.
 - 비밀값은 환경 변수로만 주입하고 저장소에는 `.env.example`만 둔다. 의존성 취약점 점검(`dependency-check` 또는 Dependabot)을 CI에 넣는다.
@@ -174,13 +174,13 @@ com.mirisallim
 - 따라서 `light` 모듈은 `identity` 모듈에 의존하지 않는다. 보안 필터 체인은 `/api/v1/light/**`(참여자 토큰)와 `/api/v1/deep/**`·사용자 API(Kakao 서버 세션)를 분리한다.
 - 초대 코드는 B 슬롯의 최초 참여에만 쓰고, 이후 접근은 모두 참여자 쿠키로 인증한다.
 
-**대기 클라이언트가 상대의 제출을 아는 방법**: 폴링. 상태 조회 엔드포인트를 지수 백오프로 호출한다(제품 스펙 기준). SSE·WebSocket은 쓰지 않는다. 알림(nudge)은 발신 참여자별 24시간 1회이며, 상대의 다음 상태 응답에 중립적인 알림 표시를 싣는다.
+**대기 클라이언트가 상대의 제출을 아는 방법**: 폴링. 상태 조회 엔드포인트를 지수 백오프로 호출한다(제품 스펙 기준). SSE·WebSocket은 쓰지 않는다. 알림(nudge)은 두지 않는다. 익명 참여자에게는 연락 수단이 없어 화면을 닫은 상대에게 닿지 않기 때문이고, 재촉은 초대 링크 재공유로 한다([ADR 0017](../../adr/0017-no-nudge-in-light.md)).
 
-**Light 규칙의 출처**: 일치·적중·유형·카피 규칙은 `2026-08-05-...light-vertical-slice-design.md` §9가 원본이다(건너뛴 문항은 `NULL`로 저장하고 적중으로 세지 않으며, 점수의 분모는 질문 전체 개수다. 답과 예측은 각각 독립적으로 건너뛸 수 있다). 결과는 세션당 하나를 캐시하고, 각 참여자에게 보여 줄 때 해당 참여자 관점의 표시(내 예측 적중 배지)를 계산해 입힌다. 공유 카드 요약은 유형·태그라인·적중 점수만 담는다.
+**Light 규칙의 출처**: 현재 화면 규칙을 따른다. [ADR 0009](../../adr/0009-light-rules-follow-current-screens.md)와 2-1 계획(`2026-12-06-backend-light.md`)의 "Light 결과 규칙" 절 참고. 결과는 세션당 하나를 캐시하고, 각 참여자에게 보여 줄 때 해당 참여자 관점의 표시(내 예측 적중 배지)를 계산해 입힌다.
 
-**멱등성**: `Idempotency-Key` 헤더는 세션 생성·초대 참여·제출·알림 요청에서 받는다. 키 범위는 (주체, 엔드포인트, 키), 보관 24시간. 키가 없으면 400이 아니라 멱등성 없이 처리하되, 세션 생성은 키를 필수로 한다. 처리 중인 같은 키의 중복 요청은 409로 응답하고, 같은 키에 다른 본문은 422로 거절한다.
+**멱등성**: `Idempotency-Key` 헤더는 세션 생성·초대 참여·제출 요청에서 받는다. 키 범위는 (주체, 엔드포인트, 키), 보관 24시간. 키가 없으면 400이 아니라 멱등성 없이 처리하되, 세션 생성은 키를 필수로 한다. 처리 중인 같은 키의 중복 요청은 409로 응답하고, 같은 키에 다른 본문은 422로 거절한다.
 
-**속도 제한**: 초대 코드 참여 시도는 (클라이언트 IP, 코드) 조합, 로그인 시도는 클라이언트 IP, 알림은 발신 참여자를 키로 한다. 역방향 프록시 뒤에서는 `X-Forwarded-For`를 신뢰할 프록시 대역을 설정으로 명시한 경우에만 사용한다. 한도와 창 크기는 설정 값이며 기본값은 구현 계획에서 정한다.
+**속도 제한**: 초대 코드 참여 시도는 (클라이언트 IP, 코드) 조합, 로그인 시도는 클라이언트 IP를 키로 한다. 역방향 프록시 뒤에서는 `X-Forwarded-For`를 신뢰할 프록시 대역을 설정으로 명시한 경우에만 사용한다. 한도와 창 크기는 설정 값이며 기본값은 구현 계획에서 정한다.
 
 **Deep 접근과 동의** (제품 스펙을 따르되 세부는 3단계 계획에서 확정)
 - Kakao 사용자 두 명이 초대로 하나의 공간(space)에 묶인다. "공개 동의"는 구성원별 별도 단계이며 양측 제출과 동의가 모두 충족되어야 공동 결과가 열린다.

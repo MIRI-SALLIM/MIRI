@@ -45,7 +45,7 @@ public class SecurityBaselineConfig {
         .build();
   }
 
-  static void baselineHeaders(HeadersConfigurer<HttpSecurity> headers) {
+  public static void baselineHeaders(HeadersConfigurer<HttpSecurity> headers) {
     headers
         .contentSecurityPolicy(
             csp -> csp.policyDirectives("default-src 'none'; frame-ancestors 'none'"))

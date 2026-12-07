@@ -23,6 +23,26 @@ springdoc:
 mirisallim:
   security:
     allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5173}
+    token-pepper: ${TOKEN_PEPPER:}
+    trusted-proxies: ${TRUSTED_PROXIES:}
+  light:
+    session-ttl: 7d
+    cookie-secure: true
+    create:
+      name: light.create
+      limit: 20
+      window: 60m
+    invite-per-code:
+      name: light.invite.code
+      limit: 5
+      window: 10m
+    invite-per-ip:
+      name: light.invite.ip
+      limit: 30
+      window: 10m
+  cleanup:
+    enabled: true
+    cron: "0 17 * * * *"
 
 management:
   endpoints:

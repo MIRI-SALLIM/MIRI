@@ -17,6 +17,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -55,6 +56,28 @@ class OpenApiContractIT {
     assertThat(committed)
         .as("openapi.json is stale; run ./gradlew test -Dopenapi.update=true")
         .isEqualTo(generated);
+  }
+
+  @Test
+  void lightResultIsOneOfDiscriminatedByStatus() throws Exception {
+    JsonNode docs = CONTRACT_MAPPER.readTree(fetchDocs());
+    JsonNode result = docs.at("/components/schemas/LightResultResponse");
+
+    assertThat(
+            docs.at(
+                    "/paths/~1api~1v1~1light~1sessions~1{id}~1result/get/responses/200/content/*~1*"
+                        + "/schema/$ref")
+                .asString())
+        .isEqualTo("#/components/schemas/LightResultResponse");
+    assertThat(result.get("oneOf").valueStream().map(ref -> ref.get("$ref").asString()))
+        .containsExactlyInAnyOrder(
+            "#/components/schemas/WaitingResultResponse",
+            "#/components/schemas/ReadyResultResponse");
+    assertThat(result.at("/discriminator/propertyName").asString()).isEqualTo("status");
+    assertThat(result.at("/discriminator/mapping/waiting").asString())
+        .isEqualTo("#/components/schemas/WaitingResultResponse");
+    assertThat(result.at("/discriminator/mapping/ready").asString())
+        .isEqualTo("#/components/schemas/ReadyResultResponse");
   }
 
   @Test

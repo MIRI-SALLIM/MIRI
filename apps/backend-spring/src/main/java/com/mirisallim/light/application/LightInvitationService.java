@@ -101,7 +101,7 @@ public class LightInvitationService {
   }
 
   // The reissue rewrites the whole participant row, so it reads that row only after taking the
-  // session lock submit and nudge hold. A first join takes no lock: the unique slot decides a race
+  // session lock submit holds. A first join takes no lock: the unique slot decides a race
   // and the loser gets LIGHT_SLOT_TAKEN.
   private void reissue(UUID sessionId, @Nullable String keyHash, String token) {
     sessions.findByIdForUpdate(sessionId).orElseThrow(LightInvitationService::unavailable);

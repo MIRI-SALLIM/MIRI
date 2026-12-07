@@ -118,14 +118,6 @@
         },
         "type" : "object"
       },
-      "NudgeResponse" : {
-        "properties" : {
-          "status" : {
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
       "OptionView" : {
         "properties" : {
           "description" : {
@@ -273,10 +265,6 @@
           },
           "partnerJoined" : {
             "type" : "boolean"
-          },
-          "partnerNudgedAt" : {
-            "format" : "date-time",
-            "type" : "string"
           }
         },
         "type" : "object"
@@ -572,40 +560,6 @@
           }
         },
         "tags" : [ "light-input-controller" ]
-      }
-    },
-    "/api/v1/light/sessions/{id}/nudge" : {
-      "post" : {
-        "operationId" : "nudge",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "format" : "uuid",
-            "type" : "string"
-          }
-        }, {
-          "in" : "header",
-          "name" : "Idempotency-Key",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/NudgeResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "light-status-controller" ]
       }
     },
     "/api/v1/light/sessions/{id}/result" : {

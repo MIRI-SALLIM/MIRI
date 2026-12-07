@@ -31,8 +31,6 @@ public class LightParticipantEntity {
 
   private Instant completedAt;
 
-  private Instant lastNudgedAt;
-
   protected LightParticipantEntity() {}
 
   public LightParticipantEntity(
@@ -75,9 +73,5 @@ public class LightParticipantEntity {
 
   public Instant getCompletedAt() {
     return completedAt;
-  }
-
-  public Instant getLastNudgedAt() {
-    return lastNudgedAt;
   }
 }

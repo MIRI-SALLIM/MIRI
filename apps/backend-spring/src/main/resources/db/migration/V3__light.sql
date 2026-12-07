@@ -14,14 +14,13 @@ CREATE TABLE light_sessions (
 CREATE INDEX light_sessions_expires_at_idx ON light_sessions (expires_at);
 
 CREATE TABLE light_participants (
-    id             uuid        PRIMARY KEY,
-    session_id     uuid        NOT NULL REFERENCES light_sessions ON DELETE CASCADE,
-    role           char(1)     NOT NULL CHECK (role IN ('A', 'B')),
-    token_hash     text        NOT NULL UNIQUE,
-    join_key_hash  text,
-    created_at     timestamptz NOT NULL,
-    completed_at   timestamptz,
-    last_nudged_at timestamptz,
+    id            uuid        PRIMARY KEY,
+    session_id    uuid        NOT NULL REFERENCES light_sessions ON DELETE CASCADE,
+    role          char(1)     NOT NULL CHECK (role IN ('A', 'B')),
+    token_hash    text        NOT NULL UNIQUE,
+    join_key_hash text,
+    created_at    timestamptz NOT NULL,
+    completed_at  timestamptz,
     UNIQUE (session_id, role)
 );
 

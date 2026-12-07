@@ -84,17 +84,6 @@ final class LightTestClient {
             .cookie(new Cookie(COOKIE, p.token())));
   }
 
-  ResultActions nudge(Participant p, String idempotencyKey) throws Exception {
-    MockHttpServletRequestBuilder request =
-        post("/api/v1/light/sessions/{id}/nudge", p.sessionId())
-            .header("Origin", ORIGIN)
-            .cookie(new Cookie(COOKIE, p.token()));
-    if (idempotencyKey != null) {
-      request.header("Idempotency-Key", idempotencyKey);
-    }
-    return mvc.perform(request);
-  }
-
   ResultActions result(Participant p) throws Exception {
     return mvc.perform(
         get("/api/v1/light/sessions/{id}/result", p.sessionId())

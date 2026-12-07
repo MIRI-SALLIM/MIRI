@@ -45,7 +45,6 @@ set -a; . ./.env; set +a
 | PATCH | `/api/v1/light/sessions/{id}/me/input` | 쿠키 | 답 자동 저장 |
 | POST | `/api/v1/light/sessions/{id}/me/submit` | 쿠키 | 제출. `Idempotency-Key` 선택 |
 | GET | `/api/v1/light/sessions/{id}/status` | 쿠키 | 상대 참여·완료 상태 |
-| POST | `/api/v1/light/sessions/{id}/nudge` | 쿠키 | 상대에게 알림(24시간에 한 번). `Idempotency-Key` 선택 |
 | GET | `/api/v1/light/sessions/{id}/result` | 쿠키 | 둘 다 제출하기 전에는 `waiting`, 이후 `ready`와 결과 |
 
 만료된 세션의 참여자 API는 410, 만료된 초대 코드는 없는 코드와 같은 404다.

@@ -11,9 +11,7 @@ public enum LightError implements ErrorCode {
   SELF_INVITATION(HttpStatus.CONFLICT, "내가 만든 초대에는 참여할 수 없습니다."),
   LIGHT_SLOT_TAKEN(HttpStatus.CONFLICT, "이미 다른 사람이 참여한 초대입니다."),
   INPUT_LOCKED(HttpStatus.CONFLICT, "제출한 뒤에는 답을 바꿀 수 없습니다."),
-  NUDGE_TARGET_UNAVAILABLE(HttpStatus.CONFLICT, "알림을 보낼 상대가 없습니다."),
-  SESSION_EXPIRED(HttpStatus.GONE, "기간이 끝난 진단 세션입니다."),
-  NUDGE_RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "알림은 24시간에 한 번만 보낼 수 있습니다.");
+  SESSION_EXPIRED(HttpStatus.GONE, "기간이 끝난 진단 세션입니다.");
 
   private final HttpStatus status;
   private final String title;

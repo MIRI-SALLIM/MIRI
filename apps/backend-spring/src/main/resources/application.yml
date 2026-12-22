@@ -40,6 +40,21 @@ mirisallim:
       name: light.invite.ip
       limit: 30
       window: 10m
+  identity:
+    public-app-origin: ${PUBLIC_APP_ORIGIN:}
+    session-ttl: 7d
+    challenge-ttl: 10m
+    cookie-secure: true
+    login-start: { name: auth.login.start, limit: 20, window: 10m }
+    login-callback: { name: auth.login.callback, limit: 40, window: 10m }
+    kakao:
+      enabled: ${KAKAO_LOGIN_ENABLED:false}
+      client-id: ${KAKAO_REST_API_KEY:}
+      client-secret: ${KAKAO_CLIENT_SECRET:}
+      authorization-uri: https://kauth.kakao.com/oauth/authorize
+      token-uri: https://kauth.kakao.com/oauth/token
+      user-info-uri: https://kapi.kakao.com/v2/user/me
+      timeout: 5s
   cleanup:
     enabled: true
     cron: "0 17 * * * *"

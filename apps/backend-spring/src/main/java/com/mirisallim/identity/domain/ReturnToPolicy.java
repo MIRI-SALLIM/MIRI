@@ -27,7 +27,7 @@ public final class ReturnToPolicy {
   }
 
   private static boolean isPlain(int character) {
-    return character > ' ' && character != 0x7f && FORBIDDEN_CHARACTERS.indexOf(character) < 0;
+    return character > ' ' && character < 0x7f && FORBIDDEN_CHARACTERS.indexOf(character) < 0;
   }
 
   private static boolean hasUnsafeSegment(String path) {

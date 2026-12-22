@@ -11,8 +11,10 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.time.Duration;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
+import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.client.web.AuthorizationRequestRepository;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
@@ -59,11 +61,9 @@ final class DbAuthorizationRequestRepository
       HttpServletResponse response) {
     String browserToken = tokens.newToken();
     String codeVerifier = authorizationRequest.getAttribute(PkceParameterNames.CODE_VERIFIER);
-    challenges.save(
-        authorizationRequest.getState(),
-        browserToken,
-        codeVerifier,
-        ReturnToPolicy.sanitize(request.getParameter("returnTo")));
+    String returnTo = ReturnToPolicy.sanitize(request.getParameter("returnTo"));
+    request.setAttribute(RETURN_TO, returnTo);
+    challenges.save(authorizationRequest.getState(), browserToken, codeVerifier, returnTo);
     addBrowserCookie(response, browserToken, properties.challengeTtl());
   }
 
@@ -75,7 +75,7 @@ final class DbAuthorizationRequestRepository
     if (state == null || browser == null) {
       return null;
     }
-    Optional<LoginChallenge> consumed = challenges.consume(state, browser.getValue());
+    Optional<LoginChallenge> consumed = consume(state, browser.getValue());
     if (consumed.isEmpty()) {
       // The cookie stays: it may belong to a login started later in another tab.
       return null;
@@ -94,6 +94,15 @@ final class DbAuthorizationRequestRepository
           attributes.put(PkceParameterNames.CODE_VERIFIER, challenge.codeVerifier());
         })
         .build();
+  }
+
+  // Only authentication exceptions reach the failure handler that sends the browser back to login.
+  private Optional<LoginChallenge> consume(String state, String browserToken) {
+    try {
+      return challenges.consume(state, browserToken);
+    } catch (DataAccessException e) {
+      throw new AuthenticationServiceException("Login state could not be read", e);
+    }
   }
 
   private void addBrowserCookie(HttpServletResponse response, String value, Duration maxAge) {

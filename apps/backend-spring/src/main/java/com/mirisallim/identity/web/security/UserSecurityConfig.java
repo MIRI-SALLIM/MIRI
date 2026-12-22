@@ -13,13 +13,16 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.client.ClientHttpRequestFactory;
 import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.config.ObjectPostProcessor;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestRedirectFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.header.HeaderWriterFilter;
 
@@ -40,6 +43,7 @@ class UserSecurityConfig {
       UserSessionService sessions,
       LoginChallengeService challenges,
       SecureTokens tokens,
+      AccountCookies cookies,
       IdentityProperties properties) {
     ProviderManager accounts =
         new ProviderManager(new AccountTokenAuthenticationProvider(sessions));
@@ -65,7 +69,7 @@ class UserSecurityConfig {
         .addFilterAfter(new AccountTokenFilter(accounts), OriginCheckFilter.class);
     // Without the login filters, both login paths fall through to MVC and answer 404.
     if (properties.kakao().enabled()) {
-      configureKakaoLogin(http, properties, challenges, tokens);
+      configureKakaoLogin(http, properties, challenges, tokens, sessions, cookies);
     }
     return http.build();
   }
@@ -74,9 +78,14 @@ class UserSecurityConfig {
       HttpSecurity http,
       IdentityProperties properties,
       LoginChallengeService challenges,
-      SecureTokens tokens) {
+      SecureTokens tokens,
+      UserSessionService sessions,
+      AccountCookies cookies) {
     ClientRegistration kakao = KakaoClientConfig.registration(properties);
     ClientRegistrationRepository registrations = new InMemoryClientRegistrationRepository(kakao);
+    ClientHttpRequestFactory requests = KakaoClientConfig.requests(properties.kakao().timeout());
+    LoginRedirects redirects = new LoginRedirects(properties);
+    LoginFailureHandler failures = new LoginFailureHandler(redirects);
     http.oauth2Login(login ->
         login
             .clientRegistrationRepository(registrations)
@@ -88,6 +97,24 @@ class UserSecurityConfig {
                     .authorizationRequestRepository(
                         new DbAuthorizationRequestRepository(
                             challenges, tokens, properties, kakao)))
-            .redirectionEndpoint(endpoint -> endpoint.baseUri(LOGIN_CALLBACK)));
+            .redirectionEndpoint(endpoint -> endpoint.baseUri(LOGIN_CALLBACK))
+            .tokenEndpoint(endpoint ->
+                endpoint.accessTokenResponseClient(KakaoClientConfig.tokenClient(requests)))
+            .userInfoEndpoint(endpoint -> endpoint.userService(new KakaoUserService(requests)))
+            .successHandler(new LoginSuccessHandler(sessions, cookies, redirects, failures))
+            .failureHandler(failures)
+            .withObjectPostProcessor(startFailuresGoTo(failures)));
+  }
+
+  // The filter behind the start path has its own failure handler, which answers a bare 500.
+  private static ObjectPostProcessor<OAuth2AuthorizationRequestRedirectFilter> startFailuresGoTo(
+      LoginFailureHandler failures) {
+    return new ObjectPostProcessor<>() {
+      @Override
+      public <O extends OAuth2AuthorizationRequestRedirectFilter> O postProcess(O filter) {
+        filter.setAuthenticationFailureHandler(failures);
+        return filter;
+      }
+    };
   }
 }

@@ -34,7 +34,8 @@ class ReturnToPolicyTest {
         " /deep",
         "/deep ",
         "/deep/\r\nSet-Cookie: x",
-        "/deep/\u007f"
+        "/deep/\u007f",
+        "/deep/한글"
       })
   void fallsBackToHome(String path) {
     assertThat(ReturnToPolicy.sanitize(path)).isEqualTo("/");

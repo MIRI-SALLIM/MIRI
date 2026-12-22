@@ -243,6 +243,21 @@ class KakaoLoginIT {
   }
 
   @Test
+  void callbackWithoutStateIsRejected() throws Exception {
+    Attempt attempt = start("/deep");
+
+    expectFailure(
+        () ->
+            mvc.perform(
+                    withIp(get("/api/v1/auth/kakao/callback"))
+                        .param("code", CODE)
+                        .cookie(attempt.browser()))
+                .andReturn(),
+        "LOGIN_RESTART_REQUIRED",
+        0);
+  }
+
+  @Test
   void olderTabMustRestartWhileNewerTabSucceeds() throws Exception {
     Attempt older = start("/deep");
     Attempt newer = start("/deep");
@@ -409,6 +424,19 @@ class KakaoLoginIT {
         mvc.perform(withIp(get("/api/v1/auth/kakao/callback")).cookie(account)).andReturn();
     assertThat(callback.getResponse().getRedirectedUrl())
         .isEqualTo(APP + "/login?error=LOGIN_RESTART_REQUIRED");
+  }
+
+  @Test
+  void publicEndpointsIgnoreTheCurrentAccountCookie() throws Exception {
+    Cookie account = new Cookie("mrs_account", "any-token");
+    doThrow(new DataAccessResourceFailureException("session lookup is down"))
+        .when(sessions)
+        .authenticate(any());
+
+    mvc.perform(get("/api/v1/auth/providers").cookie(account)).andExpect(status().isOk());
+    mvc.perform(
+            post("/api/v1/auth/logout").header("Origin", "http://localhost:5173").cookie(account))
+        .andExpect(status().isNoContent());
   }
 
   @Test

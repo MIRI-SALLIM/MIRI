@@ -2,7 +2,6 @@ package com.mirisallim.identity.application;
 
 import com.mirisallim.common.security.SecureTokens;
 import com.mirisallim.common.security.TokenHasher;
-import com.mirisallim.identity.persistence.AuthSessionEntity;
 import com.mirisallim.identity.persistence.AuthSessionRepository;
 import com.mirisallim.identity.persistence.UserStore;
 import java.time.Clock;
@@ -49,7 +48,7 @@ public class UserSessionService {
             now);
     String token = tokens.newToken();
     Instant expiresAt = now.plus(properties.sessionTtl());
-    sessions.save(new AuthSessionEntity(tokenHasher.hash(token), userId, now, expiresAt));
+    sessions.insert(tokenHasher.hash(token), userId, now, expiresAt);
     return new IssuedLogin(token, expiresAt);
   }
 

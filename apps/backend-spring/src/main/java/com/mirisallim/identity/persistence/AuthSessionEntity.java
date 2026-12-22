@@ -6,6 +6,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
 
+// Read only. AuthSessionRepository.insert writes the row.
 @Entity
 @Table(name = "auth_sessions")
 public class AuthSessionEntity {
@@ -19,27 +20,4 @@ public class AuthSessionEntity {
   private Instant expiresAt;
 
   protected AuthSessionEntity() {}
-
-  public AuthSessionEntity(String tokenHash, UUID userId, Instant issuedAt, Instant expiresAt) {
-    this.tokenHash = tokenHash;
-    this.userId = userId;
-    this.issuedAt = issuedAt;
-    this.expiresAt = expiresAt;
-  }
-
-  public String getTokenHash() {
-    return tokenHash;
-  }
-
-  public UUID getUserId() {
-    return userId;
-  }
-
-  public Instant getIssuedAt() {
-    return issuedAt;
-  }
-
-  public Instant getExpiresAt() {
-    return expiresAt;
-  }
 }

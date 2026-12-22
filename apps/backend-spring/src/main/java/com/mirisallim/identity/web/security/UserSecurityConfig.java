@@ -11,6 +11,7 @@ import com.mirisallim.identity.application.IdentityError;
 import com.mirisallim.identity.application.IdentityProperties;
 import com.mirisallim.identity.application.LoginChallengeService;
 import com.mirisallim.identity.application.UserSessionService;
+import java.time.Duration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -27,12 +28,22 @@ import org.springframework.security.oauth2.client.registration.InMemoryClientReg
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestRedirectFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.header.HeaderWriterFilter;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 
 @Configuration(proxyBeanMethods = false)
 class UserSecurityConfig {
 
   static final String LOGIN_START = "/api/v1/auth/kakao/start";
   static final String LOGIN_CALLBACK = "/api/v1/auth/kakao/callback";
+
+  static final RequestMatcher PUBLIC_REQUESTS =
+      new OrRequestMatcher(
+          get("/api/v1/auth/providers"),
+          get(LOGIN_START),
+          get(LOGIN_CALLBACK),
+          PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/v1/auth/logout"));
 
   // As in the Light chain, the provider and filters are not beans, so they cannot act outside
   // these paths (ADR 0013).
@@ -56,14 +67,8 @@ class UserSecurityConfig {
             session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .csrf(AbstractHttpConfigurer::disable)
         .logout(AbstractHttpConfigurer::disable)
-        .authorizeHttpRequests(auth ->
-            auth.requestMatchers(
-                    HttpMethod.GET, "/api/v1/auth/providers", LOGIN_START, LOGIN_CALLBACK)
-                .permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/v1/auth/logout")
-                .permitAll()
-                .anyRequest()
-                .authenticated())
+        .authorizeHttpRequests(
+            auth -> auth.requestMatchers(PUBLIC_REQUESTS).permitAll().anyRequest().authenticated())
         .exceptionHandling(handling ->
             handling.authenticationEntryPoint(
                 (request, response, ex) -> writer.write(response, IdentityError.AUTH_REQUIRED)))
@@ -73,6 +78,7 @@ class UserSecurityConfig {
         .addFilterAfter(new AccountTokenFilter(accounts), OriginCheckFilter.class);
     // Without the login filters, both login paths fall through to MVC and answer 404.
     if (properties.kakao().enabled()) {
+      ClientRegistration kakao = KakaoClientConfig.registration(properties);
       LoginRedirects redirects = new LoginRedirects(properties);
       LoginFailureHandler failures = new LoginFailureHandler(redirects);
       http.addFilterBefore(
@@ -80,9 +86,9 @@ class UserSecurityConfig {
           OAuth2AuthorizationRequestRedirectFilter.class);
       configureKakaoLogin(
           http,
-          properties,
-          new DbAuthorizationRequestRepository(
-              challenges, tokens, properties, KakaoClientConfig.registration(properties)),
+          kakao,
+          properties.kakao().timeout(),
+          new DbAuthorizationRequestRepository(challenges, tokens, properties, kakao),
           new LoginSuccessHandler(sessions, cookies, redirects, failures),
           failures);
     }
@@ -91,13 +97,13 @@ class UserSecurityConfig {
 
   private static void configureKakaoLogin(
       HttpSecurity http,
-      IdentityProperties properties,
+      ClientRegistration kakao,
+      Duration timeout,
       DbAuthorizationRequestRepository loginAttempts,
       LoginSuccessHandler successes,
       LoginFailureHandler failures) {
-    ClientRegistration kakao = KakaoClientConfig.registration(properties);
     ClientRegistrationRepository registrations = new InMemoryClientRegistrationRepository(kakao);
-    ClientHttpRequestFactory requests = KakaoClientConfig.requests(properties.kakao().timeout());
+    ClientHttpRequestFactory requests = KakaoClientConfig.requests(timeout);
     http.oauth2Login(login ->
         login
             .clientRegistrationRepository(registrations)
@@ -126,5 +132,9 @@ class UserSecurityConfig {
         return filter;
       }
     };
+  }
+
+  private static RequestMatcher get(String path) {
+    return PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, path);
   }
 }

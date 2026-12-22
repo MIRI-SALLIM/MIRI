@@ -11,18 +11,10 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.context.SecurityContextHolderStrategy;
-import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
-import org.springframework.security.web.util.matcher.OrRequestMatcher;
-import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.WebUtils;
 
 final class AccountTokenFilter extends OncePerRequestFilter {
-
-  private static final RequestMatcher LOGIN_PATHS =
-      new OrRequestMatcher(
-          PathPatternRequestMatcher.withDefaults().matcher(UserSecurityConfig.LOGIN_START),
-          PathPatternRequestMatcher.withDefaults().matcher(UserSecurityConfig.LOGIN_CALLBACK));
 
   private final AuthenticationManager authenticationManager;
   private final SecurityContextHolderStrategy contexts =
@@ -32,10 +24,10 @@ final class AccountTokenFilter extends OncePerRequestFilter {
     this.authenticationManager = authenticationManager;
   }
 
-  // Logging in does not depend on who is logged in now, so a failing lookup must not stop it.
+  // Public requests never use the account, so a failing lookup must not stop them.
   @Override
   protected boolean shouldNotFilter(HttpServletRequest request) {
-    return LOGIN_PATHS.matches(request);
+    return UserSecurityConfig.PUBLIC_REQUESTS.matches(request);
   }
 
   @Override
@@ -51,8 +43,7 @@ final class AccountTokenFilter extends OncePerRequestFilter {
                 AccountTokenAuthentication.unauthenticated(cookie.getValue())));
         contexts.setContext(context);
       } catch (AuthenticationException e) {
-        // A stale or replaced cookie must not block the public endpoints. Protected ones still
-        // answer 401 because the request stays anonymous.
+        // The request stays anonymous, and the chain answers 401.
       }
     }
     chain.doFilter(request, response);

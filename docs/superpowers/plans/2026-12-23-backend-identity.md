@@ -1,6 +1,6 @@
 # 미리살림 백엔드 2-2단계(identity) Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** `apps/backend-spring`에 카카오 로그인, 즉시 폐기할 수 있는 서버 세션, 계정 API(`me`, `providers`, `logout`)를 만들어 3단계 Deep이 로그인한 사용자를 식별할 수 있게 한다.
 
@@ -72,8 +72,8 @@ src/main/resources/db/migration/V4__identity.sql
 
 - [x] **Step 1: 이슈와 브랜치**: 이슈 #125, `develop`(`84624fc`)에서 `feature/125-backend-identity`.
 - [x] **Step 2: 계획 커밋**: `git add docs/superpowers/plans/2026-12-23-backend-identity.md && git commit -m "docs: add identity backend plan"`.
-- [ ] **Step 3: 도구 확인**: `java -version`이 21, `docker info`가 성공한다.
-- [ ] **Step 4: 기준 빌드**: `./gradlew build`. Expected: BUILD SUCCESSFUL. 실패하면 Task 1을 시작하지 않고 원인을 보고한다.
+- [x] **Step 3: 도구 확인**: `java -version`이 21, `docker info`가 성공한다.
+- [x] **Step 4: 기준 빌드**: `./gradlew build`. Expected: BUILD SUCCESSFUL. 실패하면 Task 1을 시작하지 않고 원인을 보고한다.
 
 ---
 
@@ -91,12 +91,12 @@ src/main/resources/db/migration/V4__identity.sql
   - `AuthSessionRepository extends JpaRepository<AuthSessionEntity, String>`.
 - 의존성: `implementation("org.springframework.boot:spring-boot-starter-security-oauth2-client")`, `testImplementation("org.wiremock:wiremock-standalone:3.13.3")`.
 
-- [ ] **Step 1: 실패하는 테스트 작성**: `IdentitySchemaIT`
+- [x] **Step 1: 실패하는 테스트 작성**: `IdentitySchemaIT`
   - `sameProviderAccountCannotBeStoredTwice`: 같은 `(kakao, 1)` 두 번째 INSERT가 `DuplicateKeyException`.
   - `deletingUserRemovesSessions`: 사용자를 지우면 그 사용자의 `auth_sessions`는 0행, 다른 사용자의 행은 유지.
   - `unknownProviderIsRejected`: `provider='naver'`가 `DataIntegrityViolationException`.
-- [ ] **Step 2: 실패 확인**: `./gradlew test --tests "com.mirisallim.identity.persistence.*"`. Expected: `users` 테이블이 없어 FAIL.
-- [ ] **Step 3: 스키마와 엔티티 구현**
+- [x] **Step 2: 실패 확인**: `./gradlew test --tests "com.mirisallim.identity.persistence.*"`. Expected: `users` 테이블이 없어 FAIL.
+- [x] **Step 3: 스키마와 엔티티 구현**
 
 ```sql
 CREATE TABLE users (
@@ -130,8 +130,8 @@ CREATE TABLE oauth_challenges (
 CREATE INDEX oauth_challenges_expires_at_idx ON oauth_challenges (expires_at);
 ```
 
-- [ ] **Step 4: 통과 확인**: `./gradlew test`. Expected: 전부 PASS. OAuth 의존성을 넣어도 기존 보안·Light 테스트가 그대로 통과한다.
-- [ ] **Step 5: Commit**: `git commit -m "feat(api): add identity schema"`
+- [x] **Step 4: 통과 확인**: `./gradlew test`. Expected: 전부 PASS. OAuth 의존성을 넣어도 기존 보안·Light 테스트가 그대로 통과한다.
+- [x] **Step 5: Commit**: `git commit -m "feat(api): add identity schema"`
 
 ---
 
@@ -172,7 +172,7 @@ mirisallim:
       timeout: 5s
 ```
 
-- [ ] **Step 1: 실패하는 테스트 작성**
+- [x] **Step 1: 실패하는 테스트 작성**
   - `IdentityPropertiesTest`: `disabledKakaoNeedsNoCredentials`, `enabledKakaoWithoutSecretFailsFast`, `originWithPathOrTrailingSlashFailsFast`, `toStringHidesClientSecret`.
   - `UserSessionServiceIT`:
     - `loginIssuesTokenStoredOnlyAsDigest`: 토큰은 43자, `auth_sessions.token_hash`는 `tokenHasher.hash(token)`과 같고 원문은 없다. `expiresAt`은 `START + 7일`.
@@ -180,10 +180,10 @@ mirisallim:
     - `concurrentFirstLoginsCreateOneUser`: 같은 ID로 스레드 10개를 `CountDownLatch`로 동시에 시작하면 모두 성공하고 `users` 1행, 세션 10행.
     - `sessionEndsExactlyAtExpiry`: 만료 1초 전에는 인증되고, 만료 시각에는 비어 있다.
     - `logoutRevokesOnlyThatSession`: 다른 기기의 토큰은 계속 유효하다. 같은 토큰으로 두 번 로그아웃해도 예외가 없다.
-- [ ] **Step 2: 실패 확인**: `./gradlew test --tests "com.mirisallim.identity.application.*"`. Expected: 컴파일 오류.
-- [ ] **Step 3: 구현**: `login`은 `@Transactional`이며 upsert와 세션 저장을 한 트랜잭션에서 한다. `authenticate`는 `expires_at > now`인 세션을 사용자와 조인해 한 번의 쿼리로 읽는다. 테스트 설정은 `kakao.enabled: false`를 명시한다.
-- [ ] **Step 4: 통과 확인**: `./gradlew test`. Expected: 전부 PASS.
-- [ ] **Step 5: Commit**: `git commit -m "feat(api): add users and revocable auth sessions"`
+- [x] **Step 2: 실패 확인**: `./gradlew test --tests "com.mirisallim.identity.application.*"`. Expected: 컴파일 오류.
+- [x] **Step 3: 구현**: `login`은 `@Transactional`이며 upsert와 세션 저장을 한 트랜잭션에서 한다. `authenticate`는 `expires_at > now`인 세션을 사용자와 조인해 한 번의 쿼리로 읽는다. 테스트 설정은 `kakao.enabled: false`를 명시한다.
+- [x] **Step 4: 통과 확인**: `./gradlew test`. Expected: 전부 PASS.
+- [x] **Step 5: Commit**: `git commit -m "feat(api): add users and revocable auth sessions"`
 
 ---
 
@@ -201,7 +201,7 @@ mirisallim:
   - `UserSecurityConfig.userFilterChain`: `@Order(20)`, matcher `/api/v1/auth/**`, `/api/v1/deep/**`. 인증 주체는 `AuthenticatedUser`.
 - 체인 구성은 `LightSecurityConfig`를 따른다. 공개 경로는 `GET /api/v1/auth/providers`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/kakao/start`, `GET /api/v1/auth/kakao/callback`이고 나머지는 인증이 필요하다. 카카오가 꺼져 있으면 start·callback은 처리할 필터가 없어 MVC의 404 `NOT_FOUND`가 된다.
 
-- [ ] **Step 1: 실패하는 테스트 작성**: `AccountIT`
+- [x] **Step 1: 실패하는 테스트 작성**: `AccountIT`
   - `meReturnsLoggedInUser`, `meOmitsMissingProfileFields`.
   - `meWithoutCookieReturns401`, `meWithForgedCookieReturns401`, `meWithExpiredSessionReturns401`: 모두 `$.code == "AUTH_REQUIRED"`, problem+json.
   - `logoutRevokesSessionAndClearsCookie`: 204, `Max-Age=0`, 같은 쿠키로 `/me`는 401.
@@ -211,10 +211,10 @@ mirisallim:
   - `participantTokenCannotReachUserApi`, `accountTokenCannotReachLightApi`: 한쪽의 실제 토큰을 상대 쿠키 이름에 넣어도 401.
   - `deepPathsRequireLogin`: 쿠키 없이 `GET /api/v1/deep/anything`은 401.
   - `responsesAreNotStored`: `/me` 응답의 `Cache-Control`에 `no-store`.
-- [ ] **Step 2: 실패 확인**: `./gradlew test --tests "com.mirisallim.identity.web.AccountIT"`. Expected: 컴파일 오류 또는 403으로 FAIL.
-- [ ] **Step 3: 구현**: 필터와 공급자는 체인 메서드 안에서 `new`로 만든다. 로그아웃 컨트롤러는 쿠키 값을 읽어 `UserSessionService.logout`에 넘긴다.
-- [ ] **Step 4: 계약 갱신과 통과 확인**: `./gradlew test -Dopenapi.update=true` 후 `./gradlew test`. Expected: 전부 PASS, `openapi.json` 차이는 세 경로와 두 응답 스키마뿐이다.
-- [ ] **Step 5: Commit**: `git commit -m "feat(api): add user security chain and account endpoints"`
+- [x] **Step 2: 실패 확인**: `./gradlew test --tests "com.mirisallim.identity.web.AccountIT"`. Expected: 컴파일 오류 또는 403으로 FAIL.
+- [x] **Step 3: 구현**: 필터와 공급자는 체인 메서드 안에서 `new`로 만든다. 로그아웃 컨트롤러는 쿠키 값을 읽어 `UserSessionService.logout`에 넘긴다.
+- [x] **Step 4: 계약 갱신과 통과 확인**: `./gradlew test -Dopenapi.update=true` 후 `./gradlew test`. Expected: 전부 PASS, `openapi.json` 차이는 세 경로와 두 응답 스키마뿐이다.
+- [x] **Step 5: Commit**: `git commit -m "feat(api): add user security chain and account endpoints"`
 
 ---
 
@@ -241,7 +241,7 @@ WHERE state_hash = :stateHash AND browser_hash = :browserHash AND expires_at > :
 RETURNING code_verifier, return_to
 ```
 
-- [ ] **Step 1: 실패하는 테스트 작성**
+- [x] **Step 1: 실패하는 테스트 작성**
   - `ReturnToPolicyTest`: `allowsKnownPaths`(`/`, `/me`, `/deep`, `/deep/join/ABC123`), `fallsBackToHome`(`null`, 빈 문자열, `https://evil.example`, `//evil.example`, `/\evil.example`, `/deep/../admin`, `/deep/./x`, `/deep//x`, `/deep%2F..`, `/deep?x=1`, `/deep#x`, `/deeper`, `/me/x`, ` /deep`, 줄바꿈 포함, 513자).
   - `LoginChallengeServiceIT`: `consumesOnce`, `wrongBrowserDoesNotConsume`(이후 올바른 브라우저는 성공), `expiredChallengeIsRejected`(정확히 10분), `concurrentConsumersHaveOneWinner`(스레드 10개 중 1개), `storesOnlyDigests`.
   - `KakaoLoginStartIT`(카카오 활성 속성 지정):
@@ -250,10 +250,10 @@ RETURNING code_verifier, return_to
     - `setsBrowserCookie`: 이름, 경로, `HttpOnly`, `Secure`, `SameSite=Lax`, `Max-Age=600`.
     - `storesSanitizedReturnTo`: 외부 주소를 보내면 DB에는 `/`.
     - `createsNoHttpSession`: `request.getSession(false)`가 `null`.
-- [ ] **Step 2: 실패 확인**: `./gradlew test --tests "com.mirisallim.identity.*"`. Expected: 컴파일 오류.
-- [ ] **Step 3: 구현**: 카카오가 켜졌을 때만 체인에 `oauth2Login`을 붙인다. 콜백에서는 원문 state, 저장한 verifier, 클라이언트 등록 정보로 `OAuth2AuthorizationRequest`를 다시 조립하고 `registration_id`, `code_verifier` 속성을 채운다. 인증되지 않은 API 요청은 계속 401을 받아야 하므로 진입점은 Task 3의 것을 유지한다. start의 저장 오류는 로그인 실패 이동으로 처리한다(핸들러는 Task 5).
-- [ ] **Step 4: 통과 확인**: `./gradlew test`. Expected: 전부 PASS.
-- [ ] **Step 5: Commit**: `git commit -m "feat(api): start Kakao login with single-use database state"`
+- [x] **Step 2: 실패 확인**: `./gradlew test --tests "com.mirisallim.identity.*"`. Expected: 컴파일 오류.
+- [x] **Step 3: 구현**: 카카오가 켜졌을 때만 체인에 `oauth2Login`을 붙인다. 콜백에서는 원문 state, 저장한 verifier, 클라이언트 등록 정보로 `OAuth2AuthorizationRequest`를 다시 조립하고 `registration_id`, `code_verifier` 속성을 채운다. 인증되지 않은 API 요청은 계속 401을 받아야 하므로 진입점은 Task 3의 것을 유지한다. start의 저장 오류는 로그인 실패 이동으로 처리한다(핸들러는 Task 5).
+- [x] **Step 4: 통과 확인**: `./gradlew test`. Expected: 전부 PASS.
+- [x] **Step 5: Commit**: `git commit -m "feat(api): start Kakao login with single-use database state"`
 
 ---
 
@@ -280,7 +280,7 @@ RETURNING code_verifier, return_to
 | start의 DB 저장 실패, 그 밖의 서버 내부 오류 | `PROVIDER_UNAVAILABLE` |
 | 나머지(state 불일치·만료·재사용, 토큰 4xx, 잘못된 본문) | `LOGIN_RESTART_REQUIRED` |
 
-- [ ] **Step 1: 실패하는 테스트 작성**: `KakaoStub`은 WireMock으로 `/oauth/token`과 `/v2/user/me`를 흉내 낸다. `KakaoLoginIT`:
+- [x] **Step 1: 실패하는 테스트 작성**: `KakaoStub`은 WireMock으로 `/oauth/token`과 `/v2/user/me`를 흉내 낸다. `KakaoLoginIT`:
   - `fullLoginFlow`: start → callback → `/me` 200 → logout 204 → `/me` 401. 이동 주소는 `PUBLIC_APP_ORIGIN + "/deep"`이고 브라우저 쿠키는 지워진다.
   - `sendsVerifierMatchingChallenge`: 토큰 요청의 `code_verifier`를 SHA-256 base64url로 바꾸면 start의 `code_challenge`와 같다. `client_secret`은 본문에 있고 `Authorization` 헤더는 없다.
   - `loginWithoutProfileConsent`, `loginWithLargeKakaoId`(`9007199254740993`이 그대로 저장됨).
@@ -293,10 +293,10 @@ RETURNING code_verifier, return_to
   - 모든 실패에서 `mrs_account` 쿠키와 `users`·`auth_sessions` 새 행이 없다.
   - `kakaoTokensAndSecretsNeverReachLogs`: `OutputCaptureExtension`으로 성공 1회와 실패 1회의 로그에 code, state, access·refresh 토큰, 계정 토큰, client secret이 없음을 확인한다.
   - `createsNoHttpSession`: 콜백 뒤에도 `getSession(false)`가 `null`.
-- [ ] **Step 2: 실패 확인**: `./gradlew test --tests "com.mirisallim.identity.web.KakaoLoginIT"`. Expected: 컴파일 오류.
-- [ ] **Step 3: 구현**: 토큰 요청과 프로필 조회 클라이언트 모두에 `kakao.timeout`을 연결·읽기 제한 시간으로 설정한다. 테스트는 이 값을 500ms로 줄인다. 실패 핸들러는 실패 코드만 WARN으로 남긴다. 성공 핸들러에서 DB 저장이 실패해도 `PROVIDER_UNAVAILABLE`로 이동한다.
-- [ ] **Step 4: 통과 확인**: `./gradlew test`. Expected: 전부 PASS.
-- [ ] **Step 5: Commit**: `git commit -m "feat(api): complete Kakao login and issue account session"`
+- [x] **Step 2: 실패 확인**: `./gradlew test --tests "com.mirisallim.identity.web.KakaoLoginIT"`. Expected: 컴파일 오류.
+- [x] **Step 3: 구현**: 토큰 요청과 프로필 조회 클라이언트 모두에 `kakao.timeout`을 연결·읽기 제한 시간으로 설정한다. 테스트는 이 값을 500ms로 줄인다. 실패 핸들러는 실패 코드만 WARN으로 남긴다. 성공 핸들러에서 DB 저장이 실패해도 `PROVIDER_UNAVAILABLE`로 이동한다.
+- [x] **Step 4: 통과 확인**: `./gradlew test`. Expected: 전부 PASS.
+- [x] **Step 5: Commit**: `git commit -m "feat(api): complete Kakao login and issue account session"`
 
 ---
 
@@ -311,13 +311,13 @@ RETURNING code_verifier, return_to
 - Consumes: `RateLimiter.acquire(RateLimitRule, String)`, `ClientIpResolver.resolve(HttpServletRequest)`, `LoginRedirects.failure`.
 - Produces: `IdentityCleanupJob.purge()`. `@Scheduled(cron = "${mirisallim.cleanup.cron}")`, `expires_at <= now`인 인증 세션과 challenge를 지우고 행 수만 로그에 남긴다.
 
-- [ ] **Step 1: 실패하는 테스트 작성**
+- [x] **Step 1: 실패하는 테스트 작성**
   - `LoginRateLimitIT`: `twentyFirstStartIsRedirectedToLogin`(`/login?error=RATE_LIMITED`, challenge 행이 늘지 않음), `otherIpIsUnaffected`, `fortyFirstCallbackDoesNotConsumeChallenge`(같은 challenge가 다른 IP에서는 성공), `limitResetsInNextWindow`, `accountEndpointsAreNotCounted`.
   - `IdentityCleanupJobIT`: `purgesOnlyExpiredRows`(정확히 만료 시각인 행은 삭제, 1초 남은 행과 사용자 행은 유지).
-- [ ] **Step 2: 실패 확인**: `./gradlew test --tests "*LoginRateLimitIT" --tests "*IdentityCleanupJobIT"`. Expected: 컴파일 오류.
-- [ ] **Step 3: 구현**: 필터는 카카오가 켜졌을 때만 체인에 넣고 `OAuth2AuthorizationRequestRedirectFilter`보다 앞에 둔다. `GET` start와 모든 메서드의 callback을 센다.
-- [ ] **Step 4: 통과 확인**: `./gradlew test`. Expected: 전부 PASS.
-- [ ] **Step 5: Commit**: `git commit -m "feat(api): rate limit login and purge expired auth data"`
+- [x] **Step 2: 실패 확인**: `./gradlew test --tests "*LoginRateLimitIT" --tests "*IdentityCleanupJobIT"`. Expected: 컴파일 오류.
+- [x] **Step 3: 구현**: 필터는 카카오가 켜졌을 때만 체인에 넣고 `OAuth2AuthorizationRequestRedirectFilter`보다 앞에 둔다. `GET` start와 모든 메서드의 callback을 센다.
+- [x] **Step 4: 통과 확인**: `./gradlew test`. Expected: 전부 PASS.
+- [x] **Step 5: Commit**: `git commit -m "feat(api): rate limit login and purge expired auth data"`
 
 ---
 
@@ -327,13 +327,13 @@ RETURNING code_verifier, return_to
 - Create: `docs/adr/0019-single-use-login-state-in-postgres.md`, `docs/adr/0020-discard-kakao-tokens.md`
 - Modify: `docs/adr/README.md`, `apps/backend-spring/README.md`, `apps/backend-spring/.env.example`, `docs/superpowers/specs/2026-12-05-spring-backend-design.md` §8, 이 계획서의 체크박스
 
-- [ ] **Step 1: ADR 초안**: 상태는 `제안됨`이다.
+- [x] **Step 1: ADR 초안**: 상태는 `제안됨`이다.
   - 0019: `HttpSession` 대신 DB 행을 `DELETE ... RETURNING`으로 소비하고 브라우저 쿠키와 PKCE로 묶는다. 콜백은 상태를 바꾸는 GET이라 ADR 0008의 원칙에서 예외이며, 일회용 state와 브라우저 쿠키가 그 방어를 대신한다. 비용은 로그인 시도마다 쓰기 1회와 먼저 연 탭의 재시작이다. 대안은 `HttpSession`, 서명한 쿠키다.
   - 0020: 카카오 토큰은 프로필 조회 뒤 버린다. 비용은 이후 카카오 API 호출과 연결 끊기에 재로그인이 필요한 것이다. 대안은 암호화 저장이다.
-- [ ] **Step 2: 문서 갱신**: README에 `PUBLIC_APP_ORIGIN`, `KAKAO_LOGIN_ENABLED`, `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET`, 인증 API 표, 카카오에 등록할 콜백 주소, 두 쿠키, 정리 대상을 적는다. start·callback은 필터가 처리해 `openapi.json`에 없다는 점도 적는다. `TOKEN_PEPPER` 설명에 계정 세션을 추가한다. `.env.example`에는 `KAKAO_LOGIN_ENABLED=false`와 빈 키를 넣는다. 설계 §8의 410 문장에 "인증 세션 만료는 401"을 덧붙인다.
-- [ ] **Step 3: 최종 검증**: `./gradlew clean spotlessCheck build`. Expected: BUILD SUCCESSFUL. `git diff --stat develop...HEAD`에 `apps/backend-spring`과 `docs` 밖의 파일이 없다.
-- [ ] **Step 4: 오류 기록 확인**: 사소하지 않은 설계·코드 오류를 고쳤다면 `docs/errors/TEMPLATE.md` 형식으로 기록한다.
-- [ ] **Step 5: Commit**: `git commit -m "docs: record login state and Kakao token decisions"`
+- [x] **Step 2: 문서 갱신**: README에 `PUBLIC_APP_ORIGIN`, `KAKAO_LOGIN_ENABLED`, `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET`, 인증 API 표, 카카오에 등록할 콜백 주소, 두 쿠키, 정리 대상을 적는다. start·callback은 필터가 처리해 `openapi.json`에 없다는 점도 적는다. `TOKEN_PEPPER` 설명에 계정 세션을 추가한다. `.env.example`에는 `KAKAO_LOGIN_ENABLED=false`와 빈 키를 넣는다. 설계 §8의 410 문장에 "인증 세션 만료는 401"을 덧붙인다.
+- [x] **Step 3: 최종 검증**: `./gradlew clean spotlessCheck build`. Expected: BUILD SUCCESSFUL. `git diff --stat develop...HEAD`에 `apps/backend-spring`과 `docs` 밖의 파일이 없다.
+- [x] **Step 4: 오류 기록 확인**: 사소하지 않은 설계·코드 오류를 고쳤다면 `docs/errors/TEMPLATE.md` 형식으로 기록한다.
+- [x] **Step 5: Commit**: `git commit -m "docs: record login state and Kakao token decisions"`
 - [ ] **Step 6: PR**: 사용자 확인 후 push하고 `gh pr create --base develop`. 본문에 `Closes #125`, 범위, 알려진 한계를 쓴다. ADR 승인은 PR에서 받는다. `develop`은 기본 브랜치가 아니므로 병합 후 이슈를 직접 닫는다.
 
 ## 알려진 한계

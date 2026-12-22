@@ -16,19 +16,22 @@ set -a; . ./.env; set +a
 ./gradlew bootRun
 ```
 
-`docker compose`의 데이터베이스를 쓰면 `DB_URL=jdbc:postgresql://localhost:5432/mirisallim`이다. 환경 변수에 빈 값을 넣으면 기본값 대신 빈 값이 쓰인다. 그래서 `TRUSTED_PROXIES` 말고는 `.env`의 값을 비워 두지 않는다.
+`docker compose`의 데이터베이스를 쓰면 `DB_URL=jdbc:postgresql://localhost:5432/mirisallim`이다. 환경 변수에 빈 값을 넣으면 기본값 대신 빈 값이 쓰인다. 그래서 `TRUSTED_PROXIES`와, 카카오 로그인을 끈 경우의 `PUBLIC_APP_ORIGIN`, `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET` 말고는 `.env`의 값을 비워 두지 않는다.
 
 ## 환경 변수
 
 | 이름 | 필수 | 설명 |
 |---|---|---|
 | `DB_URL`, `DB_USER`, `DB_PASSWORD` | 예 | PostgreSQL 접속 정보 |
-| `TOKEN_PEPPER` | 예 | 참여자 토큰, 멱등성 키, 속도 제한 주체(IP, 초대 코드)를 HMAC-SHA256으로 해시할 때 쓰는 비밀값. 32자 이상이 아니면 시작하지 않는다. 바꾸면 저장된 해시가 모두 맞지 않게 되어 기존 참여자 쿠키가 무효가 된다. |
+| `TOKEN_PEPPER` | 예 | 참여자 토큰, 계정 세션 토큰, 로그인 상태, 멱등성 키, 속도 제한 주체(IP, 초대 코드)를 HMAC-SHA256으로 해시할 때 쓰는 비밀값. 32자 이상이 아니면 시작하지 않는다. 바꾸면 저장된 해시가 모두 맞지 않게 되어 기존 참여자 쿠키와 로그인이 모두 무효가 된다. |
 | `TRUSTED_PROXIES` | 아니오 | `X-Forwarded-For`를 믿을 프록시의 IP 또는 CIDR, 쉼표로 구분. 비우면 헤더를 무시하고 소켓 주소를 클라이언트 IP로 쓴다. 속도 제한이 이 IP를 기준으로 하므로 프록시 뒤에서는 반드시 채운다. |
 | `ALLOWED_ORIGINS` | 아니오 | 상태를 바꾸는 요청(POST, PUT, PATCH, DELETE)에 허용할 `Origin`, 쉼표로 구분. 기본값은 `http://localhost:5173` |
+| `KAKAO_LOGIN_ENABLED` | 아니오 | `true`면 카카오 로그인을 연다. 기본값은 `false`이고, 이때 로그인 경로 둘은 404다. |
+| `PUBLIC_APP_ORIGIN` | 카카오를 켤 때 | 사용자가 보는 앱 주소. 콜백 주소와 로그인 뒤 이동 주소를 이 값으로 만든다. `https://app.example`처럼 끝 슬래시와 경로 없이 쓴다. |
+| `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET` | 카카오를 켤 때 | 카카오 앱의 REST API 키와 client secret. 카카오를 켰는데 이 값이나 `PUBLIC_APP_ORIGIN`이 잘못되면 시작하지 않는다. |
 | `OPENAPI_ENABLED` | 아니오 | `true`면 `/v3/api-docs`를 연다. 기본값은 `false` |
 
-만료된 Light 세션, 지난 속도 제한 카운터, 만료된 멱등성 기록은 매시 17분에 지운다(`mirisallim.cleanup.cron`). 만료 차단은 API가 요청마다 하므로 정리가 늦어도 만료된 세션은 열리지 않는다.
+만료된 Light 세션, 인증 세션, 로그인 상태, 멱등성 기록과 지난 속도 제한 카운터는 매시 17분에 지운다(`mirisallim.cleanup.cron`). 만료 차단은 API가 요청마다 하므로 정리가 늦어도 만료된 세션은 열리지 않는다.
 
 ## Light API
 
@@ -48,6 +51,25 @@ set -a; . ./.env; set +a
 | GET | `/api/v1/light/sessions/{id}/result` | 쿠키 | 둘 다 제출하기 전에는 `waiting`, 이후 `ready`와 결과 |
 
 만료된 세션의 참여자 API는 410, 만료된 초대 코드는 없는 코드와 같은 404다.
+
+## 인증 API
+
+계정 인증은 HttpOnly 쿠키 `mrs_account`(경로 `/api/v1`, `SameSite=Lax`, 발급 후 7일 고정)로 한다. Light 참여자 쿠키와는 서로 통하지 않는다.
+
+| 메서드 | 경로 | 인증 | 설명 |
+|---|---|---|---|
+| GET | `/api/v1/auth/kakao/start?returnTo=` | 없음 | 카카오 로그인으로 이동 |
+| GET | `/api/v1/auth/kakao/callback` | 로그인 상태 | 로그인을 마치고 `returnTo`로 이동. 실패하면 `/login?error=<코드>` |
+| GET | `/api/v1/auth/me` | 쿠키 | 내 계정. 로그인하지 않았거나 만료됐으면 401 |
+| GET | `/api/v1/auth/providers` | 없음 | 쓸 수 있는 로그인 방법 |
+| POST | `/api/v1/auth/logout` | 없음 | 이 기기의 세션을 폐기. 로그인하지 않았어도 204 |
+
+- start와 callback은 컨트롤러가 아니라 보안 필터가 처리하므로 `openapi.json`에 없다.
+- 카카오 앱에는 콜백 주소 `<PUBLIC_APP_ORIGIN>/api/v1/auth/kakao/callback`을 등록한다.
+- `returnTo`는 `/`, `/me`, `/deep`, `/deep/` 아래 경로만 받고 나머지는 `/`로 바꾼다.
+- 실패 코드는 `LOGIN_CANCELLED`, `LOGIN_RESTART_REQUIRED`, `PROVIDER_UNAVAILABLE`, `RATE_LIMITED`다. 돌아갈 주소를 알면 `returnTo`도 함께 붙는다.
+- 로그인 상태는 10분 동안 한 번만 쓸 수 있고, 시작한 브라우저의 쿠키 `mrs_oauth_browser`가 있어야 한다. 한 브라우저에서 로그인을 두 번 시작하면 나중 것만 유효하다.
+- IP마다 10분에 시작 20회, 콜백 40회까지 받는다.
 
 ## 빌드와 테스트
 

@@ -2,9 +2,12 @@ package com.mirisallim.identity.web.security;
 
 import com.mirisallim.common.security.OriginCheckFilter;
 import com.mirisallim.common.security.ProblemResponseWriter;
+import com.mirisallim.common.security.SecureTokens;
 import com.mirisallim.common.security.SecurityBaselineConfig;
 import com.mirisallim.common.security.SecurityProperties;
 import com.mirisallim.identity.application.IdentityError;
+import com.mirisallim.identity.application.IdentityProperties;
+import com.mirisallim.identity.application.LoginChallengeService;
 import com.mirisallim.identity.application.UserSessionService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,6 +17,9 @@ import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.client.registration.ClientRegistration;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.header.HeaderWriterFilter;
 
@@ -31,10 +37,13 @@ class UserSecurityConfig {
       HttpSecurity http,
       SecurityProperties security,
       ProblemResponseWriter writer,
-      UserSessionService sessions) {
+      UserSessionService sessions,
+      LoginChallengeService challenges,
+      SecureTokens tokens,
+      IdentityProperties properties) {
     ProviderManager accounts =
         new ProviderManager(new AccountTokenAuthenticationProvider(sessions));
-    return http.securityMatcher("/api/v1/auth/**", "/api/v1/deep/**")
+    http.securityMatcher("/api/v1/auth/**", "/api/v1/deep/**")
         .sessionManagement(
             session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .csrf(AbstractHttpConfigurer::disable)
@@ -53,7 +62,32 @@ class UserSecurityConfig {
         .headers(SecurityBaselineConfig::baselineHeaders)
         .addFilterAfter(
             new OriginCheckFilter(security.allowedOrigins(), writer), HeaderWriterFilter.class)
-        .addFilterAfter(new AccountTokenFilter(accounts), OriginCheckFilter.class)
-        .build();
+        .addFilterAfter(new AccountTokenFilter(accounts), OriginCheckFilter.class);
+    // Without the login filters, both login paths fall through to MVC and answer 404.
+    if (properties.kakao().enabled()) {
+      configureKakaoLogin(http, properties, challenges, tokens);
+    }
+    return http.build();
+  }
+
+  private static void configureKakaoLogin(
+      HttpSecurity http,
+      IdentityProperties properties,
+      LoginChallengeService challenges,
+      SecureTokens tokens) {
+    ClientRegistration kakao = KakaoClientConfig.registration(properties);
+    ClientRegistrationRepository registrations = new InMemoryClientRegistrationRepository(kakao);
+    http.oauth2Login(login ->
+        login
+            .clientRegistrationRepository(registrations)
+            .authorizedClientRepository(new DiscardingAuthorizedClientRepository())
+            .authorizationEndpoint(endpoint ->
+                endpoint
+                    .authorizationRequestResolver(
+                        new KakaoAuthorizationRequestResolver(registrations))
+                    .authorizationRequestRepository(
+                        new DbAuthorizationRequestRepository(
+                            challenges, tokens, properties, kakao)))
+            .redirectionEndpoint(endpoint -> endpoint.baseUri(LOGIN_CALLBACK)));
   }
 }

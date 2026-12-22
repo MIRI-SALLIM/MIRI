@@ -66,7 +66,7 @@ set -a; . ./.env; set +a
 
 - start와 callback은 컨트롤러가 아니라 보안 필터가 처리하므로 `openapi.json`에 없다.
 - 카카오 앱에는 콜백 주소 `<PUBLIC_APP_ORIGIN>/api/v1/auth/kakao/callback`을 등록한다.
-- `returnTo`는 `/`, `/me`, `/deep`, `/deep/` 아래 경로만 받고 나머지는 `/`로 바꾼다.
+- `returnTo`는 `/`, `/me`, `/deep`, `/deep/` 아래 경로만 받고(각 구간은 영문, 숫자, `-`, `_`, 끝 슬래시 없음) 나머지는 `/`로 바꾼다.
 - 실패 코드는 `LOGIN_CANCELLED`, `LOGIN_RESTART_REQUIRED`, `PROVIDER_UNAVAILABLE`, `RATE_LIMITED`다. 돌아갈 주소를 알면 `returnTo`도 함께 붙는다.
 - 로그인 상태는 10분 동안 한 번만 쓸 수 있고, 시작한 브라우저의 쿠키 `mrs_oauth_browser`가 있어야 한다. 한 브라우저에서 로그인을 두 번 시작하면 나중 것만 유효하다.
 - IP마다 10분에 시작 20회, 콜백 40회까지 받는다.

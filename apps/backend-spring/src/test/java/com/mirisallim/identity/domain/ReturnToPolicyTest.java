@@ -10,7 +10,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class ReturnToPolicyTest {
 
   @ParameterizedTest
-  @ValueSource(strings = {"/", "/me", "/deep", "/deep/join/ABC123"})
+  @ValueSource(strings = {"/", "/me", "/deep", "/deep/join/ABC123", "/deep/input/a-b_c"})
   void allowsKnownPaths(String path) {
     assertThat(ReturnToPolicy.sanitize(path)).isEqualTo(path);
   }
@@ -35,7 +35,10 @@ class ReturnToPolicyTest {
         "/deep ",
         "/deep/\r\nSet-Cookie: x",
         "/deep/\u007f",
-        "/deep/한글"
+        "/deep/한글",
+        "/deep/",
+        "/deep/x/",
+        "/deep/<x>"
       })
   void fallsBackToHome(String path) {
     assertThat(ReturnToPolicy.sanitize(path)).isEqualTo("/");

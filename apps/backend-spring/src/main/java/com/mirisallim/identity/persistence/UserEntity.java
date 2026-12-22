@@ -30,23 +30,11 @@ public class UserEntity {
     return id;
   }
 
-  public String getProvider() {
-    return provider;
-  }
-
-  public String getProviderUserId() {
-    return providerUserId;
-  }
-
   public @Nullable String getDisplayName() {
     return displayName;
   }
 
   public @Nullable String getProfileImageUrl() {
     return profileImageUrl;
-  }
-
-  public Instant getCreatedAt() {
-    return createdAt;
   }
 }

@@ -67,12 +67,13 @@ final class DbAuthorizationRequestRepository
     addBrowserCookie(response, browserToken, properties.challengeTtl());
   }
 
+  // Spring calls this only for a callback that carries a state.
   @Override
   public @Nullable OAuth2AuthorizationRequest removeAuthorizationRequest(
       HttpServletRequest request, HttpServletResponse response) {
     String state = request.getParameter(OAuth2ParameterNames.STATE);
     Cookie browser = WebUtils.getCookie(request, BROWSER_COOKIE);
-    if (state == null || browser == null) {
+    if (browser == null) {
       return null;
     }
     Optional<LoginChallenge> consumed = consume(state, browser.getValue());

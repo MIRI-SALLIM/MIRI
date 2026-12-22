@@ -1,5 +1,7 @@
 package com.mirisallim.identity.web.security;
 
+import com.mirisallim.common.ratelimit.RateLimiter;
+import com.mirisallim.common.security.ClientIpResolver;
 import com.mirisallim.common.security.OriginCheckFilter;
 import com.mirisallim.common.security.ProblemResponseWriter;
 import com.mirisallim.common.security.SecureTokens;
@@ -44,6 +46,8 @@ class UserSecurityConfig {
       LoginChallengeService challenges,
       SecureTokens tokens,
       AccountCookies cookies,
+      RateLimiter rateLimiter,
+      ClientIpResolver clientIps,
       IdentityProperties properties) {
     ProviderManager accounts =
         new ProviderManager(new AccountTokenAuthenticationProvider(sessions));
@@ -69,7 +73,18 @@ class UserSecurityConfig {
         .addFilterAfter(new AccountTokenFilter(accounts), OriginCheckFilter.class);
     // Without the login filters, both login paths fall through to MVC and answer 404.
     if (properties.kakao().enabled()) {
-      configureKakaoLogin(http, properties, challenges, tokens, sessions, cookies);
+      LoginRedirects redirects = new LoginRedirects(properties);
+      LoginFailureHandler failures = new LoginFailureHandler(redirects);
+      http.addFilterBefore(
+          new LoginRateLimitFilter(rateLimiter, clientIps, properties, failures),
+          OAuth2AuthorizationRequestRedirectFilter.class);
+      configureKakaoLogin(
+          http,
+          properties,
+          new DbAuthorizationRequestRepository(
+              challenges, tokens, properties, KakaoClientConfig.registration(properties)),
+          new LoginSuccessHandler(sessions, cookies, redirects, failures),
+          failures);
     }
     return http.build();
   }
@@ -77,15 +92,12 @@ class UserSecurityConfig {
   private static void configureKakaoLogin(
       HttpSecurity http,
       IdentityProperties properties,
-      LoginChallengeService challenges,
-      SecureTokens tokens,
-      UserSessionService sessions,
-      AccountCookies cookies) {
+      DbAuthorizationRequestRepository loginAttempts,
+      LoginSuccessHandler successes,
+      LoginFailureHandler failures) {
     ClientRegistration kakao = KakaoClientConfig.registration(properties);
     ClientRegistrationRepository registrations = new InMemoryClientRegistrationRepository(kakao);
     ClientHttpRequestFactory requests = KakaoClientConfig.requests(properties.kakao().timeout());
-    LoginRedirects redirects = new LoginRedirects(properties);
-    LoginFailureHandler failures = new LoginFailureHandler(redirects);
     http.oauth2Login(login ->
         login
             .clientRegistrationRepository(registrations)
@@ -94,14 +106,12 @@ class UserSecurityConfig {
                 endpoint
                     .authorizationRequestResolver(
                         new KakaoAuthorizationRequestResolver(registrations))
-                    .authorizationRequestRepository(
-                        new DbAuthorizationRequestRepository(
-                            challenges, tokens, properties, kakao)))
+                    .authorizationRequestRepository(loginAttempts))
             .redirectionEndpoint(endpoint -> endpoint.baseUri(LOGIN_CALLBACK))
             .tokenEndpoint(endpoint ->
                 endpoint.accessTokenResponseClient(KakaoClientConfig.tokenClient(requests)))
             .userInfoEndpoint(endpoint -> endpoint.userService(new KakaoUserService(requests)))
-            .successHandler(new LoginSuccessHandler(sessions, cookies, redirects, failures))
+            .successHandler(successes)
             .failureHandler(failures)
             .withObjectPostProcessor(startFailuresGoTo(failures)));
   }

@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.mirisallim.common.ratelimit.RateLimiter;
 import com.mirisallim.identity.application.LoginChallengeService;
 import com.mirisallim.identity.application.UserSessionService;
 import com.mirisallim.support.MutableClock;
@@ -85,6 +86,7 @@ class KakaoLoginIT {
   @Autowired JdbcClient jdbc;
   @MockitoSpyBean LoginChallengeService challenges;
   @MockitoSpyBean UserSessionService sessions;
+  @MockitoSpyBean RateLimiter rateLimiter;
 
   private final String ip = randomIp();
   private final long kakaoId = ThreadLocalRandom.current().nextLong(1, 1L << 40);
@@ -330,6 +332,12 @@ class KakaoLoginIT {
     assertThat(start.getResponse().getRedirectedUrl())
         .isEqualTo(APP + "/login?error=PROVIDER_UNAVAILABLE");
     org.mockito.Mockito.reset(challenges);
+
+    doThrow(outage).when(rateLimiter).acquire(any(), any());
+    MvcResult limiter = mvc.perform(withIp(get("/api/v1/auth/kakao/start"))).andReturn();
+    assertThat(limiter.getResponse().getRedirectedUrl())
+        .isEqualTo(APP + "/login?error=PROVIDER_UNAVAILABLE");
+    org.mockito.Mockito.reset(rateLimiter);
 
     Attempt beforeConsume = start("/deep");
     doThrow(outage).when(challenges).consume(any(), any());

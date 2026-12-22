@@ -18,4 +18,8 @@ public interface AuthSessionRepository extends JpaRepository<AuthSessionEntity, 
   @Modifying
   @Query("delete from AuthSessionEntity s where s.tokenHash = :tokenHash")
   int deleteByTokenHash(String tokenHash);
+
+  @Modifying
+  @Query("delete from AuthSessionEntity s where s.expiresAt <= :now")
+  int deleteExpired(Instant now);
 }

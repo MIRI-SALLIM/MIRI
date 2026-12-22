@@ -53,4 +53,10 @@ public class LoginChallengeStore {
             (rs, row) -> new ConsumedRow(rs.getString("code_verifier"), rs.getString("return_to")))
         .optional();
   }
+
+  public int deleteExpired(Instant now) {
+    return jdbc.sql("DELETE FROM oauth_challenges WHERE expires_at <= :now")
+        .param("now", now.atOffset(ZoneOffset.UTC))
+        .update();
+  }
 }

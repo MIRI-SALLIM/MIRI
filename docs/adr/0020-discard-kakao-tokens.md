@@ -10,7 +10,7 @@
 
 ## 결정
 
-프로필을 읽은 뒤 두 토큰을 모두 버린다. `DiscardingAuthorizedClientRepository`가 저장 요청을 무시한다. `ClientRegistrationRepository`도 빈으로 등록하지 않아 Boot가 메모리 저장소를 만들지 않는다. 토큰, 인가 코드, 카카오 응답은 로그에 남기지 않고 실패 코드만 남긴다.
+프로필을 읽은 뒤 두 토큰을 모두 버린다. `DiscardingAuthorizedClientRepository`가 저장 요청을 무시한다. `ClientRegistrationRepository`도 빈으로 등록하지 않아 Boot가 메모리 저장소를 만들지 않는다. 토큰, 인가 코드, 카카오 응답은 로그에 남기지 않는다. 실패하면 실패 코드, 예외 클래스 이름, HTTP 상태만 남긴다.
 
 ## 검토한 대안
 

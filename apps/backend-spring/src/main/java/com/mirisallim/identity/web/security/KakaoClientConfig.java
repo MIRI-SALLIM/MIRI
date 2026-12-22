@@ -14,6 +14,8 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 import org.springframework.security.oauth2.client.registration.ClientRegistration.ClientSettings;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
+import org.springframework.security.oauth2.core.OAuth2AuthorizationException;
+import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.http.converter.OAuth2AccessTokenResponseHttpMessageConverter;
 import org.springframework.web.client.RestClient;
 
@@ -71,6 +73,15 @@ final class KakaoClientConfig {
     RestClientAuthorizationCodeTokenResponseClient client =
         new RestClientAuthorizationCodeTokenResponseClient();
     client.setRestClient(restClient);
-    return client;
+    return request -> {
+      try {
+        return client.getTokenResponse(request);
+      } catch (OAuth2AuthorizationException e) {
+        throw e;
+      } catch (RuntimeException e) {
+        // Spring converts only RestClientException; anything else would end as a bare 500.
+        throw new OAuth2AuthorizationException(new OAuth2Error("invalid_token_response"), e);
+      }
+    };
   }
 }

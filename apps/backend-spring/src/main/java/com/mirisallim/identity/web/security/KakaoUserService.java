@@ -12,7 +12,6 @@ import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
 
 final class KakaoUserService implements OAuth2UserService<OAuth2UserRequest, OAuth2User> {
 
@@ -47,7 +46,8 @@ final class KakaoUserService implements OAuth2UserService<OAuth2UserRequest, OAu
           .headers(headers -> headers.setBearerAuth(request.getAccessToken().getTokenValue()))
           .retrieve()
           .body(JSON_OBJECT);
-    } catch (RestClientException e) {
+    } catch (RuntimeException e) {
+      // Not only RestClientException: a malformed header or token fails with other types.
       throw invalidResponse(e);
     }
   }

@@ -47,9 +47,13 @@ final class LoginRateLimitFilter extends OncePerRequestFilter {
       throws ServletException, IOException {
     RateLimitRule rule = ruleFor(request);
     if (rule != null) {
-      LoginFailure failure = acquire(rule, clientIps.resolve(request));
-      if (failure != null) {
-        failures.fail(request, response, failure);
+      try {
+        rateLimiter.acquire(rule, clientIps.resolve(request));
+      } catch (RateLimitedException e) {
+        failures.fail(request, response, LoginFailure.RATE_LIMITED, e);
+        return;
+      } catch (RuntimeException e) {
+        failures.fail(request, response, LoginFailure.PROVIDER_UNAVAILABLE, e);
         return;
       }
     }
@@ -61,16 +65,5 @@ final class LoginRateLimitFilter extends OncePerRequestFilter {
       return properties.loginStart();
     }
     return callback.matches(request) ? properties.loginCallback() : null;
-  }
-
-  private @Nullable LoginFailure acquire(RateLimitRule rule, String ip) {
-    try {
-      rateLimiter.acquire(rule, ip);
-      return null;
-    } catch (RateLimitedException e) {
-      return LoginFailure.RATE_LIMITED;
-    } catch (RuntimeException e) {
-      return LoginFailure.PROVIDER_UNAVAILABLE;
-    }
   }
 }

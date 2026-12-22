@@ -76,6 +76,18 @@ final class KakaoStub {
                     .withFixedDelay(delayMillis)));
   }
 
+  void tokenRespondsWithBrokenContentType() {
+    server.stubFor(
+        post(urlPathEqualTo(TOKEN_PATH))
+            .willReturn(aResponse().withHeader("Content-Type", "broken").withBody("{}")));
+  }
+
+  void userRespondsWithBrokenContentType() {
+    server.stubFor(
+        get(urlPathEqualTo(USER_PATH))
+            .willReturn(aResponse().withHeader("Content-Type", "broken").withBody("{}")));
+  }
+
   List<LoggedRequest> tokenRequests() {
     return server.findAll(postRequestedFor(urlPathEqualTo(TOKEN_PATH)));
   }

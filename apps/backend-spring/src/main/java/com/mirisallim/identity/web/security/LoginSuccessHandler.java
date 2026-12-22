@@ -37,7 +37,7 @@ final class LoginSuccessHandler implements AuthenticationSuccessHandler {
       login = sessions.login(user.profile());
     } catch (RuntimeException e) {
       // This runs in a filter, where an uncaught error would leave the browser on a bare 500 page.
-      failures.fail(request, response, LoginFailure.PROVIDER_UNAVAILABLE);
+      failures.fail(request, response, LoginFailure.PROVIDER_UNAVAILABLE, e);
       return;
     }
     response.addHeader(

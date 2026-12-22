@@ -3,6 +3,7 @@ package com.mirisallim.identity.web.security;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.StringJoiner;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -26,14 +27,30 @@ final class LoginFailureHandler implements AuthenticationFailureHandler {
   public void onAuthenticationFailure(
       HttpServletRequest request, HttpServletResponse response, AuthenticationException exception)
       throws IOException {
-    fail(request, response, classify(exception));
+    fail(request, response, classify(exception), exception);
   }
 
-  // Only the code is logged: exception messages can carry Kakao's response.
-  void fail(HttpServletRequest request, HttpServletResponse response, LoginFailure failure)
+  void fail(
+      HttpServletRequest request,
+      HttpServletResponse response,
+      LoginFailure failure,
+      Throwable cause)
       throws IOException {
-    log.warn("Kakao login failed: {}", failure);
+    log.warn("Kakao login failed: {} [{}]", failure, describe(cause));
     response.sendRedirect(redirects.failure(request, failure));
+  }
+
+  // Class names and the HTTP status only: messages can carry Kakao's response or a token.
+  private static String describe(Throwable exception) {
+    StringJoiner chain = new StringJoiner(" < ");
+    for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
+      String name = cause.getClass().getSimpleName();
+      chain.add(
+          cause instanceof RestClientResponseException answer
+              ? name + "(" + answer.getStatusCode().value() + ")"
+              : name);
+    }
+    return chain.toString();
   }
 
   private static LoginFailure classify(AuthenticationException exception) {

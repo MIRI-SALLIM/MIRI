@@ -372,6 +372,62 @@ class KakaoLoginIT {
   }
 
   @Test
+  void unreadableTokenResponseIsRejected() throws Exception {
+    KAKAO.tokenRespondsWithBrokenContentType();
+    Attempt attempt = start("/deep");
+
+    expectFailure(() -> callback(attempt), "LOGIN_RESTART_REQUIRED", 1);
+  }
+
+  @Test
+  void unreadableProfileResponseIsRejected() throws Exception {
+    KAKAO.userRespondsWithBrokenContentType();
+    Attempt attempt = start("/deep");
+
+    expectFailure(() -> callback(attempt), "LOGIN_RESTART_REQUIRED", 1);
+  }
+
+  @Test
+  void accessTokenThatCannotBeSentIsRejectedAndNotLogged(CapturedOutput output) throws Exception {
+    KAKAO.tokenResponds(200, "{\"token_type\":\"bearer\",\"access_token\":\"split\\nstub-token\"}");
+    Attempt attempt = start("/deep");
+
+    expectFailure(() -> callback(attempt), "LOGIN_RESTART_REQUIRED", 1);
+    assertThat(output.getAll()).doesNotContain("stub-token");
+  }
+
+  @Test
+  void loginIgnoresTheCurrentAccountCookie() throws Exception {
+    Cookie account = new Cookie("mrs_account", "any-token");
+    doThrow(new DataAccessResourceFailureException("database is down"))
+        .when(sessions)
+        .authenticate(any());
+
+    mvc.perform(withIp(get("/api/v1/auth/kakao/start")).cookie(account))
+        .andExpect(status().isFound());
+    MvcResult callback =
+        mvc.perform(withIp(get("/api/v1/auth/kakao/callback")).cookie(account)).andReturn();
+    assertThat(callback.getResponse().getRedirectedUrl())
+        .isEqualTo(APP + "/login?error=LOGIN_RESTART_REQUIRED");
+  }
+
+  @Test
+  void failureLogShowsCauseWithoutItsMessage(CapturedOutput output) throws Exception {
+    KAKAO.tokenResponds(401, "{\"error\":\"stub-response-body\"}");
+    callback(start("/deep"));
+    doThrow(new DataAccessResourceFailureException("stub-database-detail"))
+        .when(sessions)
+        .login(any());
+    KAKAO.issuesTokens();
+    callback(start("/deep"));
+
+    assertThat(output.getAll())
+        .containsPattern("LOGIN_RESTART_REQUIRED.*Unauthorized\\(401\\)")
+        .containsPattern("PROVIDER_UNAVAILABLE.*DataAccessResourceFailureException")
+        .doesNotContain("stub-response-body", "stub-database-detail");
+  }
+
+  @Test
   void createsNoHttpSession() throws Exception {
     assertThat(callback(start("/deep")).getRequest().getSession(false)).isNull();
   }

@@ -60,6 +60,14 @@ describe("frontend CI release policy", () => {
     expect(playwrightConfigSource).toContain("shouldUseManagedWebServers");
   });
 
+  it("runs the end-to-end tests against both backends", () => {
+    expect(workflowSource).toContain("image: postgres:16");
+    expect(workflowSource).toContain('java-version: "21"');
+    expect(workflowSource.match(/apps\/backend-spring\/\*\*/g)).toHaveLength(2);
+    expect(playwrightConfigSource).toContain("MIRISALLIM_LIGHT_API_PROXY_TARGET");
+    expect(playwrightConfigSource).toContain("/actuator/health");
+  });
+
   it("runs the default Vitest command with one worker and no file parallelism", () => {
     expect(viteConfigSource).toContain("fileParallelism: false");
     expect(viteConfigSource).toContain('pool: "forks"');

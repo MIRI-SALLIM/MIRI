@@ -5,6 +5,7 @@ on:
     paths:
       - ".github/workflows/frontend.yml"
       - "apps/backend/**"
+      - "apps/backend-spring/**"
       - "apps/frontend/**"
       - "package.json"
       - "package-lock.json"
@@ -15,6 +16,7 @@ on:
     paths:
       - ".github/workflows/frontend.yml"
       - "apps/backend/**"
+      - "apps/backend-spring/**"
       - "apps/frontend/**"
       - "package.json"
       - "package-lock.json"
@@ -32,6 +34,19 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 10
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: mirisallim
+          POSTGRES_USER: mirisallim
+          POSTGRES_PASSWORD: mirisallim
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mirisallim -d mirisallim"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
 
     env:
       CI: true
@@ -39,6 +54,9 @@ jobs:
       MONGODB_URI: mongodb://127.0.0.1:27017
       MONGODB_DATABASE: mirisallim_e2e
       PARTICIPANT_TOKEN_PEPPER: ci-test-pepper
+      DB_URL: jdbc:postgresql://127.0.0.1:5432/mirisallim
+      DB_USER: mirisallim
+      DB_PASSWORD: mirisallim
 
     steps:
       - name: Checkout
@@ -54,6 +72,15 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Install JavaScript dependencies
         run: npm ci

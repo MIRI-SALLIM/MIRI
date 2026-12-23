@@ -173,7 +173,7 @@ test.describe("production smoke", () => {
       await startLightSession(pageA);
       await answerEveryQuestion(pageA, 0, 0);
 
-      const sessionResponse = await pageA.request.get("/api/v1/me/session");
+      const sessionResponse = await pageA.request.get("/api/v1/light/me/session");
       expect(sessionResponse.ok()).toBe(true);
       const session = (await sessionResponse.json()) as { id: string; invitationCode: string };
       expect(session.id).toBeTruthy();
@@ -191,7 +191,7 @@ test.describe("production smoke", () => {
         (response) =>
           response.ok() &&
           response.request().method() === "GET" &&
-          response.url().endsWith(`/api/v1/sessions/${session.id}/result`),
+          response.url().endsWith(`/api/v1/light/sessions/${session.id}/result`),
         { timeout: ASSERTION_TIMEOUT },
       );
 

@@ -100,6 +100,7 @@ export async function answerEveryQuestion(
   page: Page,
   answerOptionIndex = 0,
   guessOptionIndex = 0,
+  { skipFirst = false }: { skipFirst?: boolean } = {},
 ): Promise<void> {
   const progress = page.getByRole("progressbar", { name: "진행률" });
   await expect(progress).toBeVisible({ timeout: ASSERTION_TIMEOUT });
@@ -117,6 +118,11 @@ export async function answerEveryQuestion(
       timeout: ASSERTION_TIMEOUT,
     });
 
+    if (skipFirst && questionIndex === 0) {
+      await page.getByRole("button", { name: "건너뛰기", exact: true }).click();
+      continue;
+    }
+
     const inputSave = page.waitForResponse(
       (response) =>
         matchesInputSave(
@@ -125,7 +131,7 @@ export async function answerEveryQuestion(
           questionIndex,
           answerOptionIndex,
           guessOptionIndex,
-          questionIndex === questionCount - 1,
+          !skipFirst && questionIndex === questionCount - 1,
         ),
       { timeout: ASSERTION_TIMEOUT },
     );
@@ -186,7 +192,7 @@ export async function openReadyPair(browser: Browser): Promise<{
   await startLightSession(pageA);
   await answerEveryQuestion(pageA, 0, 0);
 
-  const sessionResponse = await pageA.request.get("/api/v1/me/session");
+  const sessionResponse = await pageA.request.get("/api/v1/light/me/session");
   expect(sessionResponse.ok()).toBe(true);
   const session = (await sessionResponse.json()) as { invitationCode: string };
   await joinInvitation(pageB, new URL(`/invite/${session.invitationCode}`, pageA.url()).toString());

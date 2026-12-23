@@ -9,7 +9,7 @@ test("a waiting result response exposes only the gate fields", async ({ page }) 
   await startLightSession(page);
   await answerEveryQuestion(page);
 
-  const sessionResponse = await page.request.get("/api/v1/me/session");
+  const sessionResponse = await page.request.get("/api/v1/light/me/session");
   expect(sessionResponse.ok()).toBe(true);
   const session = (await sessionResponse.json()) as { id: string };
 
@@ -17,7 +17,7 @@ test("a waiting result response exposes only the gate fields", async ({ page }) 
     (response) =>
       response.ok() &&
       response.request().method() === "GET" &&
-      response.url().endsWith(`/api/v1/sessions/${session.id}/result`),
+      response.url().endsWith(`/api/v1/light/sessions/${session.id}/result`),
     { timeout: 10_000 },
   );
   await page.getByRole("button", { name: "입력 완료하기" }).click();

@@ -20,7 +20,7 @@ test("two independent participants can complete the light flow and download a sh
     await startLightSession(pageA);
     await answerEveryQuestion(pageA, 0, 0);
 
-    const sessionResponse = await pageA.request.get("/api/v1/me/session");
+    const sessionResponse = await pageA.request.get("/api/v1/light/me/session");
     expect(sessionResponse.ok()).toBe(true);
     const session = (await sessionResponse.json()) as { id: string; invitationCode: string };
     const invitationUrl = new URL(`/invite/${session.invitationCode}`, pageA.url()).toString();
@@ -54,6 +54,53 @@ test("two independent participants can complete the light flow and download a sh
     const download = pageA.waitForEvent("download");
     await pageA.getByRole("button", { name: "이미지 저장" }).click();
     await expect(download).resolves.toBeTruthy();
+  } finally {
+    await contextA.close();
+    await contextB.close();
+  }
+});
+
+test("a cookie from the previous backend does not block a new session", async ({ baseURL, context, page }) => {
+  await context.addCookies([{ name: "mrs_participant", url: baseURL, value: "stale" }]);
+
+  await page.goto("/");
+  await startLightSession(page);
+
+  const answer = page.getByRole("group", { name: "내 답", exact: true }).getByRole("button").first();
+  const saved = page.waitForResponse(
+    (response) => response.request().method() === "PATCH" && response.url().endsWith("/me/input"),
+  );
+  await answer.click();
+  expect((await saved).ok()).toBe(true);
+
+  await page.reload();
+  await expect(answer).toHaveAttribute("aria-pressed", "true");
+});
+
+test("a skipped question still leads to a result", async ({ browser }) => {
+  test.setTimeout(45_000);
+
+  const contextA = await browser.newContext();
+  const contextB = await browser.newContext();
+  const pageA = await contextA.newPage();
+  const pageB = await contextB.newPage();
+
+  try {
+    await pageA.goto("/");
+    await startLightSession(pageA);
+    await answerEveryQuestion(pageA, 0, 0, { skipFirst: true });
+
+    const sessionResponse = await pageA.request.get("/api/v1/light/me/session");
+    const session = (await sessionResponse.json()) as { invitationCode: string };
+    await joinInvitation(pageB, new URL(`/invite/${session.invitationCode}`, pageA.url()).toString());
+    await submitLightForm(pageA);
+    await answerEveryQuestion(pageB, 1, 1);
+    await submitLightForm(pageB);
+
+    for (const page of [pageA, pageB]) {
+      await page.getByRole("link", { name: "결과 보기" }).click({ timeout: 15_000 });
+      await expect(page.getByRole("heading", { name: "라이트 결과" })).toBeVisible();
+    }
   } finally {
     await contextA.close();
     await contextB.close();

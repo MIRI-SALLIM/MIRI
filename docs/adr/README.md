@@ -38,5 +38,5 @@
 | [0016-first-join-relies-on-unique-slot.md](0016-first-join-relies-on-unique-slot.md) | 첫 참여는 세션 락 대신 유니크 제약으로 경쟁을 가름 | 승인됨 |
 | [0017-no-nudge-in-light.md](0017-no-nudge-in-light.md) | Light에는 알림(nudge)을 두지 않고 재촉은 초대 링크 재공유로 함 | 승인됨 |
 | [0018-expiry-cleanup-as-hourly-job.md](0018-expiry-cleanup-as-hourly-job.md) | 만료 데이터는 요청 경로가 아니라 매시 정리 작업으로 삭제 | 승인됨 |
-| [0019-single-use-login-state-in-postgres.md](0019-single-use-login-state-in-postgres.md) | 로그인 상태는 PostgreSQL에 두고 `DELETE ... RETURNING`으로 한 번만 사용 | 제안됨 |
-| [0020-discard-kakao-tokens.md](0020-discard-kakao-tokens.md) | 카카오 토큰은 프로필 조회 뒤 저장하지 않고 버림 | 제안됨 |
+| [0019-single-use-login-state-in-postgres.md](0019-single-use-login-state-in-postgres.md) | 로그인 상태는 PostgreSQL에 두고 `DELETE ... RETURNING`으로 한 번만 사용 | 승인됨 |
+| [0020-discard-kakao-tokens.md](0020-discard-kakao-tokens.md) | 카카오 토큰은 프로필 조회 뒤 저장하지 않고 버림 | 승인됨 |

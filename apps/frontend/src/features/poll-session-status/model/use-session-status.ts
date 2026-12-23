@@ -36,7 +36,7 @@ export function useSessionStatus(sessionId: string): SessionStatusResult {
       const wasJoined = client.getQueryData<SessionStatus>(queryKey)?.partnerJoined ?? false;
       const status = await fetchSessionStatus(sessionId);
 
-      // 상대가 막 들어왔다면 곧 제출할 수 있으므로 다시 촘촘히 확인한다.
+      // 상대가 막 들어왔다면 곧 제출할 수 있으므로 가장 짧은 간격부터 다시 시작한다.
       if (status.partnerJoined && !wasJoined) {
         restart();
       }
@@ -47,7 +47,7 @@ export function useSessionStatus(sessionId: string): SessionStatusResult {
     refetchInterval: ({ state }) =>
       isPaused || isTerminalApiError(state.error) || isResultReady(state.data)
         ? false
-        : getStatusInterval(Date.now() - startedAt, state.data?.partnerJoined ?? false),
+        : getStatusInterval(Date.now() - startedAt),
     // 탭으로 돌아올 때의 재조회는 아래에서 간격 초기화와 함께 한 번만 한다.
     refetchOnWindowFocus: false,
   });

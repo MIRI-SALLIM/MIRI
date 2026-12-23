@@ -8,7 +8,7 @@ import {
 } from "./support/light-flow";
 
 test("two independent participants can complete the light flow and download a share card", async ({ browser }) => {
-  test.setTimeout(45_000);
+  test.setTimeout(60_000);
 
   const contextA = await browser.newContext();
   const contextB = await browser.newContext();
@@ -61,7 +61,7 @@ test("two independent participants can complete the light flow and download a sh
 });
 
 test("the partner resumes from the same invitation link", async ({ browser }) => {
-  test.setTimeout(45_000);
+  test.setTimeout(60_000);
 
   const contextA = await browser.newContext();
   const contextB = await browser.newContext();
@@ -123,7 +123,7 @@ test("a cookie from the previous backend does not block a new session", async ({
 });
 
 test("a skipped question still leads to a result", async ({ browser }) => {
-  test.setTimeout(45_000);
+  test.setTimeout(60_000);
 
   const contextA = await browser.newContext();
   const contextB = await browser.newContext();

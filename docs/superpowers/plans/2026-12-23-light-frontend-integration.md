@@ -213,6 +213,8 @@ it("runs the end-to-end tests against both backends", () => {
 
 ### Task 5: 대기 화면 확인 간격
 
+> 구현 뒤 사용자와 간격을 다시 정했다: 5분까지 5초, 15분까지 10초, 30분까지 20초이고 참여 여부로 나누지 않는다. 아래의 간격 값 대신 ADR 0022를 따른다.
+
 **Files:**
 - Create: `src/features/poll-session-status/lib/status-interval.ts`, `lib/status-interval.test.ts`
 - Modify: `src/features/poll-session-status/{index.ts,model/use-session-status.ts}`, `src/widgets/waiting-status/ui/WaitingStatus.tsx`

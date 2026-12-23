@@ -49,8 +49,8 @@ describe("production smoke release policy", () => {
     );
   });
 
-  it("applies one three-second deadline until both reveal links are visible", () => {
-    expect(productionSmokeSource).toContain("const REVEAL_DEADLINE_MS = 3_000;");
+  it("applies one reveal deadline until both reveal links are visible", () => {
+    expect(productionSmokeSource).toContain("const REVEAL_DEADLINE_MS = 7_000;");
     expect(productionSmokeSource).toContain("const bSubmitResponse = pageB.waitForResponse(");
     expect(productionSmokeSource).toContain("const bSubmitForm = submitLightForm(pageB);");
     expect(productionSmokeSource).toContain("const bSubmitResponseReceived = await bSubmitResponse;");

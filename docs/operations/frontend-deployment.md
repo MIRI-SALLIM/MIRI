@@ -157,7 +157,8 @@ availability, share preview ratio selection, PNG download, serious/critical
 axe violations including color contrast, and the four required security
 headers. A successful local or preview run does not prove that the deployed
 frontend is connected to the intended production backends.
-The three-second reveal budget applies only until both participants see the
+The seven-second reveal budget covers the five-second status interval plus the
+request and rendering. It applies only until both participants see the
 "결과 보기" link. Routing or rendering delays after the link is exposed are
 not treated as a smoke-test failure.
 Because the flow contains participant data, production smoke disables trace,

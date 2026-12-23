@@ -10,7 +10,8 @@ import {
 
 const productionSmokeEnabled = Boolean(process.env.PLAYWRIGHT_BASE_URL);
 const ASSERTION_TIMEOUT = 10_000;
-const REVEAL_DEADLINE_MS = 3_000;
+// 대기 화면은 5초마다 확인한다(ADR 0022). 나머지는 요청 왕복과 렌더링 시간이다.
+const REVEAL_DEADLINE_MS = 7_000;
 
 test.use({ screenshot: "off", trace: "off", video: "off" });
 

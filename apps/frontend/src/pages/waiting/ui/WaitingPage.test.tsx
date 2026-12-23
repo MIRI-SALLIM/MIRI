@@ -230,58 +230,26 @@ describe("WaitingPage", () => {
     expect(screen.getByRole("button", { name: "초대 링크 복사" })).toBeInTheDocument();
   });
 
-  it("polls the session status at a slower interval before the partner joins", async () => {
-    vi.useFakeTimers();
-    renderWaiting();
-    await flush();
-
-    expect(screen.getByText("아직 상대가 들어오지 않았어요")).toBeInTheDocument();
-    const before = statusCallCount();
-
-    await flush(2_000);
-
-    expect(statusCallCount()).toBe(before + 1);
-  });
-
-  it("polls the session status at the fast interval after the partner joins", async () => {
-    respondWith({ status: () => jsonResponse(sessionStatus({ partnerJoined: true }), 200) });
-
-    vi.useFakeTimers();
-    renderWaiting();
-    await flush();
-
-    expect(screen.getByText("상대가 답을 고르는 중이에요")).toBeInTheDocument();
-    const before = statusCallCount();
-
-    await flush(1_000);
-
-    expect(statusCallCount()).toBe(before + 1);
-  });
-
-  it("switches to the fast interval when the partner joins", async () => {
+  it("polls the session status every five seconds and shows when the partner joins", async () => {
     let hasJoined = false;
     respondWith({
-      status: () => {
-        const response = jsonResponse(sessionStatus({ partnerJoined: hasJoined }), 200);
-        hasJoined = true;
-        return response;
-      },
+      status: () => jsonResponse(sessionStatus({ partnerJoined: hasJoined }), 200),
     });
 
     vi.useFakeTimers();
     renderWaiting();
     await flush();
 
-    const beforeJoin = statusCallCount();
-    await flush(2_000);
+    expect(screen.getByText("아직 상대가 들어오지 않았어요")).toBeInTheDocument();
+    const before = statusCallCount();
+    hasJoined = true;
 
+    await flush(4_900);
+    expect(statusCallCount()).toBe(before);
+
+    await flush(100);
+    expect(statusCallCount()).toBe(before + 1);
     expect(screen.getByText("상대가 답을 고르는 중이에요")).toBeInTheDocument();
-    expect(statusCallCount()).toBe(beforeJoin + 1);
-
-    const afterJoin = statusCallCount();
-    await flush(1_000);
-
-    expect(statusCallCount()).toBe(afterJoin + 1);
   });
 
   it("stops polling once the result is ready", async () => {
@@ -324,7 +292,7 @@ describe("WaitingPage", () => {
       expect(statusCallCount()).toBe(before);
     });
 
-    it("checks again at the fast interval after a manual check", async () => {
+    it("checks again from the shortest interval after a manual check", async () => {
       await renderPaused();
       const before = statusCallCount();
 
@@ -334,7 +302,7 @@ describe("WaitingPage", () => {
       expect(statusCallCount()).toBe(before + 1);
       expect(screen.queryByText("자동 확인을 멈췄어요")).not.toBeInTheDocument();
 
-      await flush(1_000);
+      await flush(5_000);
 
       expect(statusCallCount()).toBe(before + 2);
     });
@@ -350,7 +318,7 @@ describe("WaitingPage", () => {
       expect(screen.queryByText("자동 확인을 멈췄어요")).not.toBeInTheDocument();
     });
 
-    it("restarts the fast interval when the partner joins", async () => {
+    it("restarts the shortest interval when the partner joins", async () => {
       let hasJoined = false;
       respondWith({
         status: () => jsonResponse(sessionStatus({ partnerJoined: hasJoined }), 200),
@@ -367,7 +335,7 @@ describe("WaitingPage", () => {
       expect(screen.getByText("상대가 답을 고르는 중이에요")).toBeInTheDocument();
       const before = statusCallCount();
 
-      await flush(1_000);
+      await flush(5_000);
 
       expect(statusCallCount()).toBe(before + 1);
     });

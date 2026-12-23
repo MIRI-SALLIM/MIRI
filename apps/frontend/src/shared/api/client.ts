@@ -42,12 +42,10 @@ const withRequestTimeout = (fetch: ApiFetch): ApiFetch => async (input) => {
 
   const timeoutMs = timeoutForRequest(input);
 
-  // The cap applies to reads and Light mutations. POST /sessions and POST /invitations/{code}/join
-  // replay their Idempotency-Key; PATCH /sessions/{id}/me/input replaces the complete answer and
-  // guess arrays; POST /sessions/{id}/me/submit returns the persisted completedAt when already
-  // submitted; and POST /sessions/{id}/nudge atomically records at most one nudge per 24 hours
-  // on the production Mongo path
-  // (a replay may return its documented 429, but cannot apply a duplicate nudge).
+  // The cap applies to reads and Light mutations. Under /api/v1/light, POST /sessions and
+  // POST /invitations/{code}/join replay their Idempotency-Key; PATCH /sessions/{id}/me/input
+  // replaces the complete answer and guess arrays; and POST /sessions/{id}/me/submit returns the
+  // persisted completedAt when already submitted.
 
   const controller = new AbortController();
   let didTimeout = false;

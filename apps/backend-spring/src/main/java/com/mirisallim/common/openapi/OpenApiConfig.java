@@ -12,4 +12,9 @@ public class OpenApiConfig {
   OpenAPI openApi() {
     return new OpenAPI().info(new Info().title("미리살림 API").version("v1"));
   }
+
+  @Bean
+  RecordNullabilityConverter recordNullabilityConverter() {
+    return new RecordNullabilityConverter();
+  }
 }

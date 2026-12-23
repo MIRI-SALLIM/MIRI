@@ -29,8 +29,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   record FieldViolation(String field, String reason) {}
 
   @ExceptionHandler(DomainException.class)
-  ProblemDetail handleDomain(DomainException ex) {
-    return problem(ex.errorCode());
+  ResponseEntity<ProblemDetail> handleDomain(DomainException ex) {
+    return ResponseEntity.status(ex.errorCode().status())
+        .headers(ex.headers())
+        .body(problem(ex.errorCode()));
   }
 
   // Spring reports bean validation failures as 400; this API reports them as 422.

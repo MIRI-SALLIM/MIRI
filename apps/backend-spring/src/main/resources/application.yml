@@ -22,7 +22,7 @@ springdoc:
 
 mirisallim:
   security:
-    allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5173}
+    allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
     token-pepper: ${TOKEN_PEPPER:}
     trusted-proxies: ${TRUSTED_PROXIES:}
   light:
@@ -34,7 +34,7 @@ mirisallim:
       window: 60m
     invite-per-code:
       name: light.invite.code
-      limit: 5
+      limit: 10
       window: 10m
     invite-per-ip:
       name: light.invite.ip

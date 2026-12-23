@@ -1,8 +1,6 @@
-import type { components } from "./schema";
+import type { LightComponents } from "./index";
 
-type SessionResult =
-  | components["schemas"]["ResultWaitingResponse"]
-  | components["schemas"]["ResultReadyResponse"];
+type SessionResult = LightComponents["schemas"]["LightResultResponse"];
 
 declare const result: SessionResult;
 

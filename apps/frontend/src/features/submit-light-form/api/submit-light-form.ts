@@ -1,11 +1,10 @@
-import { apiClient, createIdempotencyKey, requestApi, type components } from "@/shared/api";
+import { apiClient, createIdempotencyKey, requestApi, type LightComponents } from "@/shared/api";
 
-export type SubmittedLightForm = components["schemas"]["SubmitResponse"];
+export type SubmittedLightForm = LightComponents["schemas"]["SubmitResponse"];
 
 export const submitLightForm = (sessionId: string): Promise<SubmittedLightForm> =>
   requestApi(
-    apiClient.POST("/api/v1/sessions/{session_id}/me/submit", {
-      headers: { "Idempotency-Key": createIdempotencyKey() },
-      params: { path: { session_id: sessionId } },
+    apiClient.POST("/api/v1/light/sessions/{id}/me/submit", {
+      params: { header: { "Idempotency-Key": createIdempotencyKey() }, path: { id: sessionId } },
     }),
   );

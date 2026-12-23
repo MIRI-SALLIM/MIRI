@@ -75,5 +75,6 @@ npm --workspace @mirisallim/frontend run build
 
 - **worktree 삭제 주의.** npm workspaces라 `node_modules/@mirisallim/frontend`가 `apps/frontend`를 가리키는 링크다. 임시 worktree에 `node_modules`를 junction으로 연결한 뒤 `git worktree remove --force`를 하면 재귀 삭제가 링크를 타고 들어가 원본의 `apps/frontend`까지 지운다. 실제로 발생한 적이 있다. 제거 전에 커밋·push를 끝내고, 링크를 먼저 확실히 지운 뒤 진행한다.
 - **의존성을 새로 설치하지 않는다.** F4~F8에 필요한 패키지는 `028797c`에서 일괄 설치했다. 새 의존성이 정말 필요하면 병렬 트랙이 `develop`에서 만나는 시점에 별도 커밋으로 추가한다. 루트 `package-lock.json`이 하나뿐이라 병렬 브랜치가 각자 건드리면 충돌한다.
+- **API 계약이 두 벌이다.** Light는 `apps/backend-spring/openapi.json`에서 `light-schema.d.ts`를, 로그인과 Deep은 `apps/frontend/openapi.json`에서 `schema.d.ts`를 만든다. `api:generate`와 `api:check`가 둘을 함께 다룬다. 백엔드의 Light API를 바꾸면 화면 타입도 같은 PR에서 갱신한다.
 - **`openapi.json`은 백엔드 소유의 읽기 전용 스냅샷이다.** 프론트엔드에서 수정하거나 다시 뽑지 않는다. `schema.d.ts`는 생성물이므로 수동 편집하지 않고 `api:generate`로만 갱신한다.
 - **`schema.d.ts`의 line ending 차이.** `git status`에 ` M`으로 보여도 내용이 같으면 정상이다. 판단 기준은 `git status`가 아니라 `api:check`의 종료 코드다.

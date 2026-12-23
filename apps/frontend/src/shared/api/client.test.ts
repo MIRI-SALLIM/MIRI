@@ -11,7 +11,7 @@ const activeSession = {
   createdAt: "2026-08-14T00:00:00Z",
   id: "session-a",
   invitationCode: "INV-A",
-  mode: "light",
+  expiresAt: "2026-08-19T00:00:00Z",
   myRole: "creator",
   status: "in_progress",
 };
@@ -26,11 +26,11 @@ describe("apiClient", () => {
     );
     const apiClient = createApiClient({ fetch: fetchMock });
 
-    await expect(requestApi(apiClient.GET("/api/v1/me/session"))).resolves.toEqual(activeSession);
+    await expect(requestApi(apiClient.GET("/api/v1/light/me/session"))).resolves.toEqual(activeSession);
 
     const [request] = fetchMock.mock.calls[0] as [Request];
     expect(new URL(request.url).origin).toBe(window.location.origin);
-    expect(new URL(request.url).pathname).toBe("/api/v1/me/session");
+    expect(new URL(request.url).pathname).toBe("/api/v1/light/me/session");
     expect(request.credentials).toBe("include");
   });
 
@@ -39,10 +39,8 @@ describe("apiClient", () => {
       fetch: vi.fn().mockResolvedValue(
         new Response(
           JSON.stringify({
-            error: {
-              code: "PARTICIPANT_UNAUTHORIZED",
-              message: "expired cookie",
-            },
+            code: "PARTICIPANT_UNAUTHORIZED",
+            title: "expired cookie",
           }),
           {
             status: 401,
@@ -52,7 +50,7 @@ describe("apiClient", () => {
       ),
     });
 
-    await expect(requestApi(apiClient.GET("/api/v1/me/session"))).rejects.toMatchObject({
+    await expect(requestApi(apiClient.GET("/api/v1/light/me/session"))).rejects.toMatchObject({
       name: "ApiError",
       status: 401,
       code: "PARTICIPANT_UNAUTHORIZED",
@@ -75,7 +73,7 @@ describe("apiClient", () => {
           }),
       );
       const apiClient = createApiClient({ fetch: fetchMock });
-      const request = requestApi(apiClient.GET("/api/v1/me/session"));
+      const request = requestApi(apiClient.GET("/api/v1/light/me/session"));
       const rejectedRequest = expect(request).rejects.toMatchObject({
         kind: "timeout",
         status: null,
@@ -107,8 +105,8 @@ describe("apiClient", () => {
       );
       const apiClient = createApiClient({ fetch: fetchMock });
       const request = requestApi(
-        apiClient.POST("/api/v1/sessions", {
-          body: { mode: "light" },
+        apiClient.POST("/api/v1/light/sessions", {
+          params: { header: { "Idempotency-Key": "test-key" } },
         }),
       );
       const requestResult = request.then(

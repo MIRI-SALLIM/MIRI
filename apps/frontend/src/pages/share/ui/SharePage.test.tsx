@@ -33,7 +33,6 @@ vi.mock("@/features/download-share-card", async (importOriginal) => {
 
 const readyResult = {
   status: "ready" as const,
-  partnerCompleted: true as const,
   result: {
     discussionTopics: ["함께 이야기해 볼 주제"],
     mutualHitCount: 4,
@@ -121,7 +120,7 @@ describe("SharePage", () => {
   });
 
   it("renders a neutral error card when the result API fails", async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ error: { code: "TEMPORARY", message: "잠시 후 다시 시도해 주세요." } }, 503));
+    fetchMock.mockResolvedValue(jsonResponse({ code: "INTERNAL_ERROR", title: "잠시 후 다시 시도해 주세요." }, 503));
 
     renderShare();
 
@@ -157,7 +156,7 @@ describe("SharePage", () => {
     const queryClient = createTestQueryClient();
     queryClient.setQueryData(lightResultQueryKey("session-a"), readyResult);
     fetchMock.mockResolvedValue(
-      jsonResponse({ error: { code: "TEMPORARY", message: "잠시 후 다시 시도해 주세요." } }, 503),
+      jsonResponse({ code: "INTERNAL_ERROR", title: "잠시 후 다시 시도해 주세요." }, 503),
     );
 
     renderShare("/result/light/session-a/share", queryClient);

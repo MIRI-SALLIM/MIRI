@@ -1,12 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { activeSessionQueryKey, fetchActiveSession } from "@/entities/session";
 import { lightResultQueryKey } from "@/features/get-light-result";
 import { useSessionStatus } from "@/features/poll-session-status";
-import { sendNudge } from "@/features/send-nudge";
-import { ApiError } from "@/shared/api";
 import { Button } from "@/shared/ui/button";
 
 export interface WaitingStatusProps {
@@ -16,22 +14,6 @@ export interface WaitingStatusProps {
 const COPIED_FEEDBACK_MS = 1_600;
 
 const cardClassName = "flex flex-col gap-4 rounded-card border border-border bg-card p-6 sm:p-8";
-
-function toNudgeMessage(error: unknown): string {
-  if (error instanceof ApiError && error.kind === "timeout") {
-    return "알림 전송 결과를 확인하지 못했어요. 24시간 제한이 있으니 다시 누르지 말고 상대에게 직접 확인해 주세요.";
-  }
-
-  if (error instanceof ApiError && error.kind === "rate-limited") {
-    return "알림은 24시간에 한 번만 보낼 수 있어요. 내일 다시 시도해 주세요.";
-  }
-
-  if (error instanceof ApiError && error.kind === "expired") {
-    return "이 세션은 만료됐어요.";
-  }
-
-  return "알림을 보내지 못했어요. 잠시 후 다시 시도해 주세요.";
-}
 
 function LockedPreview() {
   return (
@@ -53,8 +35,23 @@ function LockedPreview() {
   );
 }
 
+function PausedNotice({ onCheck }: { onCheck: () => void }) {
+  return (
+    <div className={cardClassName} role="status">
+      <h2 className="text-lg font-extrabold tracking-[-0.02em] text-ink">자동 확인을 멈췄어요</h2>
+      <p className="text-sm leading-relaxed text-ink-muted">
+        30분 동안 변화가 없었어요. 버튼을 누르면 다시 자동으로 확인해요.
+      </p>
+      <Button onClick={onCheck} variant="secondary">
+        지금 확인하기
+      </Button>
+    </div>
+  );
+}
+
 export function WaitingStatus({ sessionId }: WaitingStatusProps) {
-  const { isExpired, isFailed, isPending, isReady, status } = useSessionStatus(sessionId);
+  const { checkNow, isExpired, isFailed, isPaused, isPending, isReady, status } =
+    useSessionStatus(sessionId);
   const [isCopied, setIsCopied] = useState(false);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -62,12 +59,11 @@ export function WaitingStatus({ sessionId }: WaitingStatusProps) {
 
   // 초대 코드는 저장하지 않는다. 다시 공유해야 할 때만 쿠키로 조회한다.
   const activeSession = useQuery({
-    enabled: status !== null && !isReady && !partnerJoined,
+    enabled: status !== null && !isReady,
     queryFn: fetchActiveSession,
     queryKey: activeSessionQueryKey,
   });
 
-  const nudge = useMutation({ mutationFn: () => sendNudge(sessionId) });
   const queryClient = useQueryClient();
 
   // 대기 중에 캐시된 waiting 결과가 남아 있으면 결과 화면이 다시 대기로 튕긴다.
@@ -87,7 +83,7 @@ export function WaitingStatus({ sessionId }: WaitingStatusProps) {
   );
 
   const inviteUrl =
-    activeSession.data === undefined
+    activeSession.data?.id !== sessionId
       ? null
       : `${window.location.origin}/invite/${activeSession.data.invitationCode}`;
 
@@ -133,13 +129,18 @@ export function WaitingStatus({ sessionId }: WaitingStatusProps) {
 
   if (isFailed || status === null) {
     return (
-      <div className={cardClassName}>
-        <h2 className="text-xl font-extrabold tracking-[-0.02em] text-ink">
-          상태를 불러오지 못했어요
-        </h2>
-        <p className="text-sm leading-relaxed text-ink-muted">
-          연결이 회복되면 자동으로 다시 확인해요.
-        </p>
+      <div className="flex flex-col gap-5">
+        <div className={cardClassName}>
+          <h2 className="text-xl font-extrabold tracking-[-0.02em] text-ink">
+            상태를 불러오지 못했어요
+          </h2>
+          {isPaused ? null : (
+            <p className="text-sm leading-relaxed text-ink-muted">
+              연결이 회복되면 자동으로 다시 확인해요.
+            </p>
+          )}
+        </div>
+        {isPaused ? <PausedNotice onCheck={checkNow} /> : null}
       </div>
     );
   }
@@ -164,40 +165,24 @@ export function WaitingStatus({ sessionId }: WaitingStatusProps) {
   return (
     <div className="flex flex-col gap-5">
       <div className={cardClassName}>
-        {partnerJoined ? (
-          <>
-            <h2 className="text-xl font-extrabold tracking-[-0.02em] text-ink">
-              상대가 답을 고르는 중이에요
-            </h2>
-            <p className="text-sm leading-relaxed text-ink-muted">
-              상대가 제출하면 여기에 결과 보기 버튼이 바로 나타나요. 기다리기 지루하면 알림을 보내볼까요?
-            </p>
-            <Button disabled={nudge.isPending} onClick={() => nudge.mutate()}>
-              알림 보내기
-            </Button>
-            <p aria-live="polite" className="min-h-5 text-sm font-semibold text-ink-muted">
-              {nudge.isSuccess ? "상대에게 알림을 보냈어요." : null}
-              {nudge.isError ? toNudgeMessage(nudge.error) : null}
-            </p>
-          </>
+        <h2 className="text-xl font-extrabold tracking-[-0.02em] text-ink">
+          {partnerJoined ? "상대가 답을 고르는 중이에요" : "아직 상대가 들어오지 않았어요"}
+        </h2>
+        <p className="text-sm leading-relaxed text-ink-muted">
+          {partnerJoined
+            ? "상대가 제출하면 여기에 결과 보기 버튼이 나타나요. 상대가 화면을 닫았다면 초대 링크를 다시 보내 주세요. 참여했던 브라우저에서 열면 이어서 답할 수 있어요."
+            : "초대 링크를 한 번 더 보내볼까요? 링크를 받은 사람만 이 세션에 참여할 수 있어요."}
+        </p>
+        {inviteUrl === null ? (
+          <p className="text-sm text-ink-muted">초대 링크를 불러오는 중이에요</p>
         ) : (
-          <>
-            <h2 className="text-xl font-extrabold tracking-[-0.02em] text-ink">
-              아직 상대가 들어오지 않았어요
-            </h2>
-            <p className="text-sm leading-relaxed text-ink-muted">
-              초대 링크를 한 번 더 보내볼까요? 링크를 받은 사람만 이 세션에 참여할 수 있어요.
-            </p>
-            {inviteUrl === null ? (
-              <p className="text-sm text-ink-muted">초대 링크를 불러오는 중이에요</p>
-            ) : (
-              <Button onClick={copyInviteUrl} variant="secondary">
-                {isCopied ? "복사됨" : "초대 링크 복사"}
-              </Button>
-            )}
-          </>
+          <Button onClick={copyInviteUrl} variant="secondary">
+            {isCopied ? "복사됨" : "초대 링크 복사"}
+          </Button>
         )}
       </div>
+
+      {isPaused ? <PausedNotice onCheck={checkNow} /> : null}
 
       <LockedPreview />
     </div>

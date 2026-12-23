@@ -40,3 +40,5 @@
 | [0018-expiry-cleanup-as-hourly-job.md](0018-expiry-cleanup-as-hourly-job.md) | 만료 데이터는 요청 경로가 아니라 매시 정리 작업으로 삭제 | 승인됨 |
 | [0019-single-use-login-state-in-postgres.md](0019-single-use-login-state-in-postgres.md) | 로그인 상태는 PostgreSQL에 두고 `DELETE ... RETURNING`으로 한 번만 사용 | 승인됨 |
 | [0020-discard-kakao-tokens.md](0020-discard-kakao-tokens.md) | 카카오 토큰은 프로필 조회 뒤 저장하지 않고 버림 | 승인됨 |
+| [0021-split-light-and-deep-backends.md](0021-split-light-and-deep-backends.md) | Light만 새 백엔드로 옮기고 로그인은 Deep과 함께 옮김 | 승인됨 |
+| [0022-waiting-poll-schedule.md](0022-waiting-poll-schedule.md) | 대기 화면은 점점 드물게 확인하고 30분 뒤 멈춤 | 승인됨 |

@@ -3,6 +3,8 @@ package com.mirisallim.light.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -271,13 +273,17 @@ class LightInvitationIT {
 
   @Test
   void failedAttemptsAreRateLimitedPerCode() throws Exception {
-    for (String variant : List.of("ZZZZZZ", "zzzzzz", "MRS-ZZZZZZ", "mrs-zzzzzz")) {
-      lookup(variant).andExpect(status().isNotFound());
+    for (String variant : List.of("ZZZZZZ", "zzzzzz", "MRS-ZZZZZZ")) {
+      for (int i = 0; i < 3; i++) {
+        lookup(variant).andExpect(status().isNotFound());
+      }
     }
     join("ZZZZZZ", null, null).andExpect(status().isNotFound());
 
     lookup("ZZZZZZ")
         .andExpect(status().isTooManyRequests())
+        .andExpect(header().string("Retry-After", "600"))
+        .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
         .andExpect(jsonPath("$.code").value("RATE_LIMITED"));
     lookup("YYYYYY").andExpect(status().isNotFound());
   }
@@ -302,7 +308,7 @@ class LightInvitationIT {
   void responsesNeverEchoTheCode() throws Exception {
     String code = "QWERTY";
     List<MvcResult> results = new ArrayList<>();
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < 11; i++) {
       results.add(lookup(code).andReturn());
     }
     results.add(join(code, null, null).andReturn());

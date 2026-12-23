@@ -3,6 +3,7 @@ package com.mirisallim.common.ratelimit;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 import com.mirisallim.support.MutableClock;
 import com.mirisallim.support.MutableClockConfig;
@@ -21,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -54,6 +56,18 @@ class RateLimiterIT {
 
     assertThatThrownBy(() -> rateLimiter.acquire(rule, subject))
         .isInstanceOf(RateLimitedException.class);
+  }
+
+  @Test
+  void rejectionTellsTheSecondsLeftInTheWindow() {
+    RateLimitRule rule = rule(1);
+    rateLimiter.acquire(rule, subject);
+
+    clock.advance(Duration.ofMinutes(7).plusMillis(500));
+    assertThat(retryAfterOf(rule)).isEqualTo("180");
+
+    clock.advance(Duration.ofSeconds(179).plusMillis(499));
+    assertThat(retryAfterOf(rule)).isEqualTo("1");
   }
 
   @Test
@@ -135,6 +149,13 @@ class RateLimiterIT {
             .list();
 
     assertThat(keys).hasSize(1).allSatisfy(key -> assertThat(key).doesNotContain(subject));
+  }
+
+  private String retryAfterOf(RateLimitRule rule) {
+    return catchThrowableOfType(
+            RateLimitedException.class, () -> rateLimiter.acquire(rule, subject))
+        .headers()
+        .getFirst(HttpHeaders.RETRY_AFTER);
   }
 
   private List<Integer> countsFor(RateLimitRule rule) {

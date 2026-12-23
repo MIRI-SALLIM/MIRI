@@ -1,6 +1,9 @@
-import { apiClient, requestApi, type components } from "@/shared/api";
+import { apiClient, requestApi, type LightComponents } from "@/shared/api";
 
-export type ActiveSession = components["schemas"]["SessionResponse"];
+export type ActiveSession = LightComponents["schemas"]["SessionResponse"];
+
+/** 공개 세션 UUID만 담는다. 답변은 절대 넣지 않는다. */
+export const ACTIVE_SESSION_STORAGE_KEY = "activeSessionId";
 
 export const activeSessionQueryKey = ["session", "active"] as const;
 
@@ -9,4 +12,4 @@ export const activeSessionQueryKey = ["session", "active"] as const;
  * 웹 저장소에 저장하지 않는다.
  */
 export const fetchActiveSession = (): Promise<ActiveSession> =>
-  requestApi(apiClient.GET("/api/v1/me/session"));
+  requestApi(apiClient.GET("/api/v1/light/me/session"));

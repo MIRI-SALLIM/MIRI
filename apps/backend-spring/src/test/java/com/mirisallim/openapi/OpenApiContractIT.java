@@ -9,6 +9,7 @@ import com.mirisallim.support.PostgresContainerConfig;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
@@ -78,6 +79,28 @@ class OpenApiContractIT {
         .isEqualTo("#/components/schemas/WaitingResultResponse");
     assertThat(result.at("/discriminator/mapping/ready").asString())
         .isEqualTo("#/components/schemas/ReadyResultResponse");
+  }
+
+  @Test
+  void responseFieldsAreRequiredAndNullableOnesSaySo() throws Exception {
+    JsonNode schemas = CONTRACT_MAPPER.readTree(fetchDocs()).at("/components/schemas");
+
+    assertThat(names(schemas.at("/SessionResponse/required")))
+        .containsExactlyInAnyOrder(
+            "id", "invitationCode", "myRole", "status", "createdAt", "expiresAt");
+    assertThat(names(schemas.at("/ComparisonView/required"))).contains("myAnswer", "isHit");
+    assertThat(names(schemas.at("/ComparisonView/properties/myAnswer/type")))
+        .containsExactlyInAnyOrder("integer", "null");
+    assertThat(names(schemas.at("/SaveInputRequest/properties/answers/items/type")))
+        .containsExactlyInAnyOrder("integer", "null");
+    assertThat(names(schemas.at("/InputResponse/properties/guesses/items/type")))
+        .containsExactlyInAnyOrder("integer", "null");
+    // The account response leaves missing values out instead of sending null.
+    assertThat(names(schemas.at("/AccountResponse/required"))).containsExactly("userId");
+  }
+
+  private static List<String> names(JsonNode array) {
+    return array.valueStream().map(JsonNode::asString).toList();
   }
 
   @Test

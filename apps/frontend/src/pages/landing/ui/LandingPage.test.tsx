@@ -18,7 +18,7 @@ const createdSession = {
   createdAt: "2026-08-17T00:00:00Z",
   id: "session-a",
   invitationCode: "INV-A",
-  mode: "light",
+  expiresAt: "2026-08-19T00:00:00Z",
   myRole: "creator",
   status: "in_progress",
 };
@@ -55,6 +55,14 @@ function renderLanding() {
   };
 }
 
+function respondToCreate(create: () => Response) {
+  fetchMock.mockImplementation(async (request: Request) =>
+    request.method === "POST"
+      ? create()
+      : jsonResponse({ code: "PARTICIPANT_UNAUTHORIZED", title: "없음" }, 401),
+  );
+}
+
 async function startSession(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: "가볍게 맞춰보기" }));
 }
@@ -70,7 +78,7 @@ beforeEach(() => {
   sessionStorage.clear();
   localStorage.clear();
   fetchMock.mockReset();
-  fetchMock.mockResolvedValue(jsonResponse(createdSession, 201));
+  respondToCreate(() => jsonResponse(createdSession, 201));
 });
 
 describe("LandingPage", () => {
@@ -217,13 +225,13 @@ describe("LandingPage", () => {
 
     expect(await screen.findByRole("heading", { name: "라이트 질문" })).toBeInTheDocument();
 
-    const [request] = fetchMock.mock.calls[0] as [Request];
+    const [request] = fetchMock.mock.calls.at(-1) as [Request];
     expect(request.method).toBe("POST");
-    expect(new URL(request.url).pathname).toBe("/api/v1/sessions");
+    expect(new URL(request.url).pathname).toBe("/api/v1/light/sessions");
     expect(request.headers.get("Idempotency-Key")).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
     );
-    await expect(request.json()).resolves.toEqual({ mode: "light" });
+    await expect(request.text()).resolves.toBe("");
   });
 
   it("never asks the visitor for a name", async () => {
@@ -247,9 +255,7 @@ describe("LandingPage", () => {
   });
 
   it("keeps the visitor on the landing page when the session request fails", async () => {
-    fetchMock.mockResolvedValue(
-      jsonResponse({ error: { code: "INTERNAL_SERVER_ERROR", message: "실패" } }, 500),
-    );
+    respondToCreate(() => jsonResponse({ code: "INTERNAL_ERROR", title: "실패" }, 500));
 
     const { user } = renderLanding();
 

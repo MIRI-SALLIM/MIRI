@@ -62,7 +62,7 @@ test("reachable light states have no serious or critical accessibility violation
     await expectNoSeriousOrCriticalViolations(pageA, "light form");
     await answerEveryQuestion(pageA, 0, 0);
 
-    const sessionResponse = await pageA.request.get("/api/v1/me/session");
+    const sessionResponse = await pageA.request.get("/api/v1/light/me/session");
     expect(sessionResponse.ok()).toBe(true);
     const session = (await sessionResponse.json()) as { id: string; invitationCode: string };
     const invitationUrl = new URL(`/invite/${session.invitationCode}`, pageA.url()).toString();

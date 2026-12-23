@@ -25,6 +25,20 @@ const localBackendEnvironment = {
   PARTICIPANT_TOKEN_PEPPER: process.env.PARTICIPANT_TOKEN_PEPPER ?? "devpepper",
 };
 
+const springBackendEnvironment = {
+  ...process.env,
+  DB_URL: process.env.DB_URL ?? "jdbc:postgresql://127.0.0.1:5432/mirisallim",
+  DB_USER: process.env.DB_USER ?? "mirisallim",
+  DB_PASSWORD: process.env.DB_PASSWORD ?? "mirisallim",
+  TOKEN_PEPPER: "local-e2e-spring-token-pepper-32-chars",
+  ALLOWED_ORIGINS: "http://127.0.0.1:4173",
+  // The tests run over plain HTTP, where a client may refuse to send a Secure cookie back.
+  MIRISALLIM_LIGHT_COOKIESECURE: "false",
+  // Every test shares one IP address, so the production limits would reject the later ones.
+  MIRISALLIM_LIGHT_CREATE_LIMIT: "1000",
+  MIRISALLIM_LIGHT_INVITEPERIP_LIMIT: "1000",
+};
+
 export default defineConfig({
   projects: [
     {
@@ -56,11 +70,21 @@ export default defineConfig({
           url: "http://127.0.0.1:8000/health",
         },
         {
+          command: process.platform === "win32" ? ".\\gradlew.bat bootRun" : "./gradlew bootRun",
+          cwd: path.resolve(frontendDirectory, "../backend-spring"),
+          env: springBackendEnvironment,
+          name: "backend-spring",
+          reuseExistingServer: !process.env.CI,
+          timeout: 180_000,
+          url: "http://127.0.0.1:8080/actuator/health",
+        },
+        {
           command: "npm run dev -- --host 127.0.0.1 --port 4173",
           cwd: frontendDirectory,
           env: {
             ...process.env,
             MIRISALLIM_API_PROXY_TARGET: "http://127.0.0.1:8000",
+            MIRISALLIM_LIGHT_API_PROXY_TARGET: "http://127.0.0.1:8080",
           },
           name: "vite",
           reuseExistingServer: !process.env.CI,

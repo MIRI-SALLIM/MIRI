@@ -2,10 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
-import {
-  ACTIVE_SESSION_STORAGE_KEY,
-  activeSessionQueryKey,
-} from "@/features/create-session";
+import { ACTIVE_SESSION_STORAGE_KEY, activeSessionQueryKey } from "@/entities/session";
 import { fetchSessionStatus, sessionStatusQueryKey } from "@/features/poll-session-status";
 import {
   getActiveSession,
@@ -17,7 +14,7 @@ import {
 } from "@/features/save-light-answer";
 import { submitLightForm } from "@/features/submit-light-form";
 import { LightQuestionCard } from "@/widgets/light-question-card";
-import { ApiError } from "@/shared/api";
+import { ApiError, isApiErrorCode } from "@/shared/api";
 import type { LightAnswerValue } from "@/entities/light-answer";
 import { LIGHT_QUESTION_VERSION } from "@/entities/light-question";
 import { Button } from "@/shared/ui/button";
@@ -204,7 +201,16 @@ export function LightFormPage() {
     },
     onSuccess: () => setSaveStatus("saved"),
     retry: false,
+    // 저장을 한 줄로 세워 늦게 도착한 이전 저장이 새 답을 덮지 못하게 한다.
+    scope: { id: "light-input" },
   });
+
+  const cancelQueuedSave = useCallback(() => {
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+  }, []);
 
   const queueSave = useCallback(
     (input: LightInput) => {
@@ -212,27 +218,17 @@ export function LightFormPage() {
         return;
       }
 
-      if (saveTimerRef.current !== null) {
-        window.clearTimeout(saveTimerRef.current);
-      }
-
+      cancelQueuedSave();
       setSaveStatus("saving");
       saveTimerRef.current = window.setTimeout(() => {
         saveMutation.mutate({ input, session: sessionId });
         saveTimerRef.current = null;
       }, 350);
     },
-    [isReadOnly, saveMutation, sessionId, setSaveStatus],
+    [cancelQueuedSave, isReadOnly, saveMutation, sessionId, setSaveStatus],
   );
 
-  useEffect(
-    () => () => {
-      if (saveTimerRef.current !== null) {
-        window.clearTimeout(saveTimerRef.current);
-      }
-    },
-    [],
-  );
+  useEffect(() => cancelQueuedSave, [cancelQueuedSave]);
 
   const questions = questionQuery.data?.questions;
   const questionCount = questions?.length ?? 0;
@@ -316,7 +312,23 @@ export function LightFormPage() {
   );
 
   const submitMutation = useMutation({
-    mutationFn: () => submitLightForm(sessionId!),
+    mutationFn: async () => {
+      cancelQueuedSave();
+      const { answers, guesses } = useLightFormStore.getState();
+
+      // 서버는 빈칸을 건너뛴 문항으로 받으므로, 저장되지 않은 답이 있는 채로 제출하면 안 된다.
+      try {
+        await saveMutation.mutateAsync({ input: { answers, guesses }, session: sessionId! });
+      } catch (error) {
+        // 응답을 못 받은 앞선 제출이 이미 처리된 경우다.
+        if (isApiErrorCode(error, "INPUT_LOCKED")) {
+          return;
+        }
+        throw error;
+      }
+
+      await submitLightForm(sessionId!);
+    },
     onError: () => setSaveStatus("error"),
     onSuccess: () => {
       setReadOnly(true);
@@ -399,7 +411,7 @@ export function LightFormPage() {
 
           <LightQuestionCard
             answer={answers[boundedStep] ?? null}
-            disabled={isReadOnly}
+            disabled={isReadOnly || submitMutation.isPending}
             footer={
               <>
                 <Button

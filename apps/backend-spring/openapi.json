@@ -1,6 +1,21 @@
 {
   "components" : {
     "schemas" : {
+      "AccountResponse" : {
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "profileImageUrl" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ComparisonView" : {
         "properties" : {
           "isHit" : {
@@ -128,6 +143,14 @@
           },
           "value" : {
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ProvidersResponse" : {
+        "properties" : {
+          "kakao" : {
+            "type" : "boolean"
           }
         },
         "type" : "object"
@@ -336,6 +359,53 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/api/v1/auth/logout" : {
+      "post" : {
+        "operationId" : "logout",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "account-controller" ]
+      }
+    },
+    "/api/v1/auth/me" : {
+      "get" : {
+        "operationId" : "me",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "account-controller" ]
+      }
+    },
+    "/api/v1/auth/providers" : {
+      "get" : {
+        "operationId" : "providers",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProvidersResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "account-controller" ]
+      }
+    },
     "/api/v1/light/invitations/{code}" : {
       "get" : {
         "operationId" : "lookup",

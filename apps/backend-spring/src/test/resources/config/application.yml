@@ -1,5 +1,8 @@
 mirisallim:
   security:
     token-pepper: test-pepper-0123456789abcdef0123456789abcdef0123456789abcdef012345
+  identity:
+    kakao:
+      enabled: false
   cleanup:
     enabled: false

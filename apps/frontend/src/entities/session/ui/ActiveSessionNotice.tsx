@@ -26,10 +26,10 @@ export function ActiveSessionNotice({
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button className="flex-1" disabled={disabled} onClick={onResume}>
+        <Button className="flex-auto whitespace-nowrap" disabled={disabled} onClick={onResume}>
           이어서 하기
         </Button>
-        <Button className="flex-1" disabled={disabled} onClick={onReplace} variant="secondary">
+        <Button className="flex-auto whitespace-nowrap" disabled={disabled} onClick={onReplace} variant="secondary">
           {replaceLabel}
         </Button>
       </div>

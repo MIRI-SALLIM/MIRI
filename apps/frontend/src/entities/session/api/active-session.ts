@@ -2,6 +2,9 @@ import { apiClient, requestApi, type LightComponents } from "@/shared/api";
 
 export type ActiveSession = LightComponents["schemas"]["SessionResponse"];
 
+/** 공개 세션 UUID만 담는다. 답변은 절대 넣지 않는다. */
+export const ACTIVE_SESSION_STORAGE_KEY = "activeSessionId";
+
 export const activeSessionQueryKey = ["session", "active"] as const;
 
 /**

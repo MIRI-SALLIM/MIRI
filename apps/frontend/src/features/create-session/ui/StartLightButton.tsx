@@ -1,15 +1,18 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRef, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-
-import { ApiError, createIdempotencyKey } from "@/shared/api";
-import { Button } from "@/shared/ui/button";
 
 import {
   ACTIVE_SESSION_STORAGE_KEY,
   activeSessionQueryKey,
-  createSession,
-} from "../api/create-session";
+  ActiveSessionNotice,
+  findActiveSession,
+  useResumeSession,
+} from "@/entities/session";
+import { ApiError, createIdempotencyKey } from "@/shared/api";
+import { Button } from "@/shared/ui/button";
+
+import { createSession } from "../api/create-session";
 
 export interface StartLightButtonProps {
   className?: string;
@@ -32,12 +35,29 @@ export function StartLightButton({
   const queryClient = useQueryClient();
   const attemptKey = useRef<string | null>(null);
 
+  const [existingSessionId, setExistingSessionId] = useState<string | null>(null);
+  const resume = useResumeSession();
+
   const startSession = useMutation({
-    mutationFn: () => {
+    mutationFn: async ({ replace }: { replace: boolean }) => {
+      // 키가 있으면 이미 시작을 확인한 요청의 재시도다. 다시 묻지 않는다.
+      if (!replace && attemptKey.current === null) {
+        const existing = await findActiveSession();
+
+        if (existing !== null) {
+          setExistingSessionId(existing.id);
+          return null;
+        }
+      }
+
       attemptKey.current ??= createIdempotencyKey();
       return createSession(attemptKey.current);
     },
     onSuccess: async (session) => {
+      if (session === null) {
+        return;
+      }
+
       attemptKey.current = null;
       // 공개 세션 ID만 남긴다.
       sessionStorage.setItem(ACTIVE_SESSION_STORAGE_KEY, session.id);
@@ -46,16 +66,27 @@ export function StartLightButton({
     },
   });
 
+  const isBusy = startSession.isPending || resume.isPending;
+
   return (
     <>
       <Button
         className={className}
-        disabled={startSession.isPending}
+        disabled={isBusy}
         fullWidth
-        onClick={() => startSession.mutate()}
+        onClick={() => startSession.mutate({ replace: false })}
       >
         {label}
       </Button>
+
+      {existingSessionId === null ? null : (
+        <ActiveSessionNotice
+          disabled={isBusy}
+          onReplace={() => startSession.mutate({ replace: true })}
+          onResume={() => resume.mutate(existingSessionId)}
+          replaceLabel="새로 시작하기"
+        />
+      )}
 
       {startSession.error === null ? null : (
         <p className="mt-3 text-sm text-red-600" role="alert">

@@ -2,10 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
-import {
-  ACTIVE_SESSION_STORAGE_KEY,
-  activeSessionQueryKey,
-} from "@/features/create-session";
+import { ACTIVE_SESSION_STORAGE_KEY, activeSessionQueryKey } from "@/entities/session";
 import { fetchSessionStatus, sessionStatusQueryKey } from "@/features/poll-session-status";
 import {
   getActiveSession,

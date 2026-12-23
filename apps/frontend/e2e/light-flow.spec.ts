@@ -60,6 +60,51 @@ test("two independent participants can complete the light flow and download a sh
   }
 });
 
+test("the partner resumes from the same invitation link", async ({ browser }) => {
+  test.setTimeout(45_000);
+
+  const contextA = await browser.newContext();
+  const contextB = await browser.newContext();
+  const pageA = await contextA.newPage();
+
+  try {
+    await pageA.goto("/");
+    await startLightSession(pageA);
+    await answerEveryQuestion(pageA, 0, 0);
+    const sessionResponse = await pageA.request.get("/api/v1/light/me/session");
+    const session = (await sessionResponse.json()) as { invitationCode: string };
+    const invitationUrl = new URL(`/invite/${session.invitationCode}`, pageA.url()).toString();
+    await submitLightForm(pageA);
+
+    const closedPage = await contextB.newPage();
+    await joinInvitation(closedPage, invitationUrl);
+    const saved = closedPage.waitForResponse(
+      (response) => response.request().method() === "PATCH" && response.url().endsWith("/me/input"),
+    );
+    const firstAnswer = (page: typeof closedPage) =>
+      page.getByRole("group", { name: "내 답", exact: true }).getByRole("button").nth(1);
+    await firstAnswer(closedPage).click();
+    expect((await saved).ok()).toBe(true);
+    await closedPage.close();
+
+    const pageB = await contextB.newPage();
+    await pageB.goto(invitationUrl);
+    await pageB.getByRole("button", { name: "이어서 하기" }).click();
+    await expect(firstAnswer(pageB)).toHaveAttribute("aria-pressed", "true");
+    // Pressing the saved answer again would clear it, so continue from another option.
+    await answerEveryQuestion(pageB, 0, 1);
+    await submitLightForm(pageB);
+
+    for (const page of [pageA, pageB]) {
+      await page.getByRole("link", { name: "결과 보기" }).click({ timeout: 15_000 });
+      await expect(page.getByRole("heading", { name: "라이트 결과" })).toBeVisible();
+    }
+  } finally {
+    await contextA.close();
+    await contextB.close();
+  }
+});
+
 test("a cookie from the previous backend does not block a new session", async ({ baseURL, context, page }) => {
   await context.addCookies([{ name: "mrs_participant", url: baseURL, value: "stale" }]);
 

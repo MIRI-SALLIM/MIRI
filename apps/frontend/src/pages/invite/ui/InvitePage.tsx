@@ -1,13 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 
+import { findActiveSession, useResumeSession } from "@/entities/session";
 import {
   fetchInvitation,
   invitationQueryKey,
   JoinSessionButton,
   type Invitation,
 } from "@/features/join-session";
+import { ApiError } from "@/shared/api";
 import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
 
 const cardClassName = "flex flex-col gap-5 rounded-card border border-border bg-card p-6 sm:p-8";
 
@@ -29,6 +32,39 @@ function InvitationUnavailable() {
     </div>
   );
 }
+
+function InvitationRateLimited() {
+  return (
+    <div className={cardClassName}>
+      <h2 className="text-xl font-extrabold tracking-[-0.02em] text-ink">
+        초대 내용을 불러오지 못했어요
+      </h2>
+      <p className="text-sm leading-relaxed text-ink-muted">
+        요청이 많아요. 잠시 후 다시 시도해 주세요.
+      </p>
+    </div>
+  );
+}
+
+function OwnSessionResume({ sessionId }: { sessionId: string }) {
+  const resume = useResumeSession();
+
+  return (
+    <div className={cardClassName}>
+      <h2 className="text-xl font-extrabold tracking-[-0.02em] text-ink">
+        이미 참여 중인 초대예요
+      </h2>
+      <p className="text-sm leading-relaxed text-ink-muted">
+        이 브라우저에서 하던 곳부터 이어서 할 수 있어요.
+      </p>
+      <Button disabled={resume.isPending} fullWidth onClick={() => resume.mutate(sessionId)}>
+        이어서 하기
+      </Button>
+    </div>
+  );
+}
+
+const normalizeCode = (code: string) => code.trim().toUpperCase();
 
 function InvitationDetails({ invitation, code }: { code: string; invitation: Invitation }) {
   const modeLabel = invitation.mode === "light" ? "3분 모드" : invitation.mode;
@@ -61,12 +97,27 @@ function InvitationDetails({ invitation, code }: { code: string; invitation: Inv
 
 export function InvitePage() {
   const { code = "" } = useParams();
+  // 참여한 뒤에는 초대 조회가 404라서, 내 세션의 링크인지 먼저 확인한다.
+  const ownSessionQuery = useQuery({
+    gcTime: 0,
+    queryFn: findActiveSession,
+    queryKey: ["session", "own", code],
+    refetchOnWindowFocus: false,
+  });
+  const ownSession = ownSessionQuery.data ?? null;
+  const isOwnInvitation =
+    ownSession !== null && normalizeCode(ownSession.invitationCode) === normalizeCode(code);
+
+  // 초대 조회와 참여는 코드마다 10분에 5번까지라 창을 오갈 때 다시 조회하지 않는다.
   const invitationQuery = useQuery({
-    enabled: code !== "",
+    enabled: code !== "" && ownSessionQuery.isFetched && !isOwnInvitation,
     queryFn: () => fetchInvitation(code),
     queryKey: invitationQueryKey(code),
+    refetchOnWindowFocus: false,
     retry: false,
   });
+  const isRateLimited =
+    invitationQuery.error instanceof ApiError && invitationQuery.error.kind === "rate-limited";
 
   return (
     <section className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-5 py-16 sm:px-8">
@@ -77,12 +128,18 @@ export function InvitePage() {
         </p>
       </div>
 
-      {invitationQuery.isPending ? (
+      {isOwnInvitation ? (
+        <OwnSessionResume sessionId={ownSession.id} />
+      ) : invitationQuery.isPending ? (
         <p aria-live="polite" className="text-sm text-ink-muted">
           초대 내용을 불러오는 중이에요
         </p>
       ) : invitationQuery.data === undefined ? (
-        <InvitationUnavailable />
+        isRateLimited ? (
+          <InvitationRateLimited />
+        ) : (
+          <InvitationUnavailable />
+        )
       ) : (
         // A lost join response makes preview refetch return 404; keep its retry key alive.
         <InvitationDetails code={code} invitation={invitationQuery.data} />

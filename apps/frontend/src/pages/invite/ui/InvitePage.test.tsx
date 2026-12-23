@@ -37,12 +37,25 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
+const noSession = () => jsonResponse({ code: "PARTICIPANT_UNAUTHORIZED", title: "없음" }, 401);
+
+const invitationRequestCount = () =>
+  fetchMock.mock.calls.filter(([request]) =>
+    new URL((request as Request).url).pathname.includes("/invitations/"),
+  ).length;
+
+function respondToInvitation(respond: () => Response) {
+  fetchMock.mockImplementation(async (request: Request) =>
+    new URL(request.url).pathname === "/api/v1/light/me/session" ? noSession() : respond(),
+  );
+}
+
 function renderInvite(queryClient = new QueryClient({
     defaultOptions: { mutations: { retry: false }, queries: { retry: false } },
-  })) {
+  }), path = "/invite/INV-A") {
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={["/invite/INV-A"]}>
+      <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route element={<InvitePage />} path="/invite/:code" />
           <Route element={<h1>라이트 질문</h1>} path="/light/1" />
@@ -57,6 +70,10 @@ beforeEach(() => {
   sessionStorage.clear();
   fetchMock.mockImplementation(async (request: Request) => {
     const { pathname } = new URL(request.url);
+
+    if (pathname === "/api/v1/light/me/session") {
+      return noSession();
+    }
 
     if (request.method === "GET" && pathname === "/api/v1/light/invitations/INV-A") {
       return jsonResponse(invitation);
@@ -76,6 +93,7 @@ describe("InvitePage", () => {
     const keys: (string | null)[] = [];
     let previews = 0;
     fetchMock.mockImplementation(async (request: Request) => {
+      if (new URL(request.url).pathname === "/api/v1/light/me/session") return noSession();
       if (request.method === "GET") {
         previews += 1;
         return previews === 1 ? jsonResponse(invitation)
@@ -111,15 +129,53 @@ describe("InvitePage", () => {
   });
 
   it("explains when the invitation code is no longer available", async () => {
-    fetchMock.mockImplementationOnce(async () =>
-      jsonResponse({ code: "INVITATION_UNAVAILABLE", title: "없음" }, 404),
-    );
+    respondToInvitation(() => jsonResponse({ code: "INVITATION_UNAVAILABLE", title: "없음" }, 404));
 
     renderInvite();
 
     expect(await screen.findByText("사용할 수 없는 초대 링크예요")).toBeInTheDocument();
     expect(screen.getByText("초대 코드가 만료됐거나 이미 사용됐어요.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "참여하고 시작하기" })).not.toBeInTheDocument();
+  });
+
+  it("offers to resume when the link belongs to the session in this browser", async () => {
+    fetchMock.mockImplementation(async (request: Request) =>
+      new URL(request.url).pathname === "/api/v1/light/me/session"
+        ? jsonResponse(joinedSession)
+        : jsonResponse({ meCompleted: false }),
+    );
+    const user = userEvent.setup();
+    renderInvite(undefined, "/invite/inv-a");
+
+    await user.click(await screen.findByRole("button", { name: "이어서 하기" }));
+
+    expect(await screen.findByRole("heading", { name: "라이트 질문" })).toBeInTheDocument();
+    expect(invitationRequestCount()).toBe(0);
+    expect(sessionStorage.getItem("activeSessionId")).toBe("session-a");
+  });
+
+  it("does not call a rate-limited link unavailable", async () => {
+    respondToInvitation(() => jsonResponse({ code: "RATE_LIMITED", title: "많음" }, 429));
+
+    renderInvite();
+
+    expect(
+      await screen.findByText("요청이 많아요. 잠시 후 다시 시도해 주세요."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("사용할 수 없는 초대 링크예요")).not.toBeInTheDocument();
+  });
+
+  it("does not look the invitation up again when the window regains focus", async () => {
+    renderInvite();
+    await screen.findByRole("button", { name: "참여하고 시작하기" });
+    const before = fetchMock.mock.calls.length;
+
+    await act(async () => {
+      window.dispatchEvent(new Event("visibilitychange"));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+
+    expect(fetchMock.mock.calls.length).toBe(before);
   });
 
   it("stores the joined session id and starts the light flow", async () => {

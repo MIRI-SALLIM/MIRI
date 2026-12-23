@@ -2,8 +2,8 @@ package com.mirisallim.common.ratelimit;
 
 import com.mirisallim.common.security.TokenHasher;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
-import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -37,17 +37,18 @@ public class RateLimiter {
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   public void acquire(RateLimitRule rule, String subject) {
     String bucketKey = rule.name() + ":" + tokenHasher.hash(subject);
+    Instant now = clock.instant();
+    Instant windowStart = windowStart(rule, now);
     Integer count =
         jdbc.queryForObject(
-            INCREMENT, Integer.class, bucketKey, windowStart(rule, clock.instant()));
+            INCREMENT, Integer.class, bucketKey, windowStart.atOffset(ZoneOffset.UTC));
     if (count == null || count > rule.limit()) {
-      throw new RateLimitedException();
+      throw new RateLimitedException(Duration.between(now, windowStart.plus(rule.window())));
     }
   }
 
-  private static OffsetDateTime windowStart(RateLimitRule rule, Instant now) {
+  private static Instant windowStart(RateLimitRule rule, Instant now) {
     long windowMillis = rule.window().toMillis();
-    long start = Math.floorDiv(now.toEpochMilli(), windowMillis) * windowMillis;
-    return Instant.ofEpochMilli(start).atOffset(ZoneOffset.UTC);
+    return Instant.ofEpochMilli(Math.floorDiv(now.toEpochMilli(), windowMillis) * windowMillis);
   }
 }

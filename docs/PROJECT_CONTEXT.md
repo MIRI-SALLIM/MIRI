@@ -4,6 +4,10 @@
 
 ## 먼저 읽을 문서
 
+### 백엔드가 두 개다 (2026-12-23)
+
+Light 화면은 새 Spring 백엔드(`apps/backend-spring`)를, 로그인과 Deep 화면은 이전 Python 백엔드(`apps/backend`)를 부른다. 이유는 [ADR 0021](adr/0021-split-light-and-deep-backends.md), 세부 사항은 [Light 연동 설계](superpowers/specs/2026-12-23-light-frontend-integration-design.md)에 있다. 운영에서 Light를 쓰려면 [배포 작업](operations/frontend-deployment.md)이 먼저 필요하다. 아래 문서들은 이전 백엔드 기준으로 쓴 기록이다.
+
 ### ⚠ 지금 진행 중인 작업 — 딥모드 프론트엔드 (2026-09-06)
 
 **원본 계획서: [딥모드 프론트엔드 구현 계획](superpowers/plans/2026-09-06-mirisallim-deep-frontend.md).**

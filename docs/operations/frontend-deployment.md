@@ -5,6 +5,23 @@ The browser calls the backend through same-origin `/api/v1/...` paths. Local
 Vite development proxies those paths to the backend; Vercel must provide the
 equivalent rewrite after the production backend origin has been verified.
 
+Two backends serve these paths. `/api/v1/light/...` belongs to the Spring
+backend (`apps/backend-spring`), and every other `/api/...` path belongs to the
+previous backend (`apps/backend`).
+
+## Before Light works in production
+
+`vercel.json` still sends every `/api/...` request to the previous backend, so
+the Light screens fail in production until all of these are done:
+
+1. Deploy `apps/backend-spring` with its own PostgreSQL database.
+2. Add a `/api/v1/light/(.*)` rewrite to that backend above the `/api/(.*)` rule.
+3. Set `ALLOWED_ORIGINS` to the exact production frontend origin.
+4. Set `TRUSTED_PROXIES` to the proxies in front of the backend. When it is
+   empty, all users share the proxy address and hit the same rate limits.
+5. Check `/actuator/health` on the new backend, then run the production smoke
+   test below.
+
 ## Local verification
 
 Run the backend with the test configuration from `apps/backend`:
@@ -17,19 +34,24 @@ $env:MONGODB_DATABASE = "mirisallim_e2e"
 python -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
-In another terminal, from `apps/frontend`, set the Vite proxy explicitly and
+Run the Spring backend on port 8080 as described in
+`apps/backend-spring/README.md`.
+
+In another terminal, from `apps/frontend`, set the Vite proxies explicitly and
 start the frontend:
 
 ```powershell
 $env:MIRISALLIM_API_PROXY_TARGET = "http://127.0.0.1:8000"
+$env:MIRISALLIM_LIGHT_API_PROXY_TARGET = "http://127.0.0.1:8080"
 npm ci
 npm run dev -- --host 127.0.0.1 --port 4173
 ```
 
 The browser should make requests to `http://127.0.0.1:4173/api/v1/...`; the
-Vite proxy forwards them to `http://127.0.0.1:8000`. Playwright supplies this
-target automatically for its managed local server, but keeping the variable
-explicit is useful when starting Vite by hand.
+Vite proxy forwards Light to port 8080 and the rest to port 8000. These are the
+defaults, and Playwright sets them for the servers it manages. `npm run test:e2e`
+starts both backends itself and needs a PostgreSQL database named `mirisallim`
+on `127.0.0.1:5432` (`DB_URL`, `DB_USER`, and `DB_PASSWORD` override it).
 
 Before a release, run the frontend checks from `apps/frontend`:
 
@@ -73,7 +95,7 @@ Verify the rewrite against a disposable preview before promoting a deployment:
 4. Confirm the create, invitation, join, input, submit, status, and result
    requests return the expected status codes. Record only method, status,
    frontend host, and redacted path templates such as
-   `/api/v1/sessions/{session_id}/result`.
+   `/api/v1/light/sessions/{id}/result`.
 
 For a header-only check, use a redacted frontend host and discard the response
 body:
@@ -132,7 +154,7 @@ and invitation join, the waiting response privacy gate, simultaneous result
 availability, share preview ratio selection, PNG download, serious/critical
 axe violations including color contrast, and the four required security
 headers. A successful local or preview run does not prove that the deployed
-frontend is connected to the intended production MongoDB-backed backend.
+frontend is connected to the intended production backends.
 The three-second reveal budget applies only until both participants see the
 "결과 보기" link. Routing or rendering delays after the link is exposed are
 not treated as a smoke-test failure.

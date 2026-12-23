@@ -18,6 +18,14 @@ set -a; . ./.env; set +a
 
 `docker compose`의 데이터베이스를 쓰면 `DB_URL=jdbc:postgresql://localhost:5432/mirisallim`이다. 환경 변수에 빈 값을 넣으면 기본값 대신 빈 값이 쓰인다. 그래서 `TRUSTED_PROXIES`와, 카카오 로그인을 끈 경우의 `PUBLIC_APP_ORIGIN`, `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET` 말고는 `.env`의 값을 비워 두지 않는다.
 
+### 화면과 함께 실행
+
+1. 이 백엔드를 위 방법으로 8080 포트에 띄운다. HTTPS가 아닌 로컬에서 쿠키가 저장되지 않으면 `MIRISALLIM_LIGHT_COOKIESECURE=false`를 더한다. 운영에서는 쓰지 않는다.
+2. 저장소 루트에서 `npm --workspace @mirisallim/frontend run dev`를 실행한다. 화면은 `/api/v1/light/` 요청을 8080으로 보낸다. 다른 주소를 쓰려면 `MIRISALLIM_LIGHT_API_PROXY_TARGET`을 바꾼다.
+3. 로그인과 Deep 화면까지 보려면 `apps/backend`도 8000 포트에 띄운다.
+
+API를 바꾸면 `openapi.json`을 갱신하고(`./gradlew test --tests '*OpenApiContractIT' -Dopenapi.update=true`), 화면 타입도 `npm --workspace @mirisallim/frontend run api:generate`로 다시 만든다.
+
 ## 환경 변수
 
 | 이름 | 필수 | 설명 |

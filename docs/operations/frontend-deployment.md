@@ -16,11 +16,35 @@ the Light screens fail in production until all of these are done:
 
 1. Deploy `apps/backend-spring` with its own PostgreSQL database.
 2. Add a `/api/v1/light/(.*)` rewrite to that backend above the `/api/(.*)` rule.
-3. Set `ALLOWED_ORIGINS` to the exact production frontend origin.
-4. Set `TRUSTED_PROXIES` to the proxies in front of the backend. When it is
-   empty, all users share the proxy address and hit the same rate limits.
+3. Set `ALLOWED_ORIGINS` to the exact production frontend origin. A preview
+   deployment has another origin, so its Light writes return 403. To check a
+   preview, point it at a non-production Spring backend whose `ALLOWED_ORIGINS`
+   contains the exact preview origin.
+4. Set `TRUSTED_PROXIES` to the proxies in front of the backend, then run the
+   rate limit check below. When it is empty, all users share the proxy address
+   and hit the same rate limits.
 5. Check `/actuator/health` on the new backend, then run the production smoke
    test below.
+
+### Rate limit check
+
+Requests pass through Vercel and then the backend host. If the backend trusts
+only the host's proxy, it can take a Vercel address for the user, and people
+who share that address share the limits. This has not been checked on a real
+deployment. Check it before opening Light to users:
+
+1. From one network, request
+   `https://<confirmed-frontend-origin>/api/v1/light/invitations/ZZZZZZ` until
+   it returns 429. The eleventh request in a ten-minute window should.
+2. Within the same window, send the same request from another network, such as a
+   phone on mobile data. It must return 404. A 429 means both users share one
+   address. Vercel can use several addresses, so repeat the check.
+3. Send the request straight to the backend origin until it returns 429, then
+   again with a made-up `X-Forwarded-For` header. It must still return 429.
+
+Do not fix a failure in step 2 by trusting every address (`0.0.0.0/0`). Unless
+the host replaces `X-Forwarded-For`, callers could then choose their own
+address and avoid the limits.
 
 ## Local verification
 
@@ -126,12 +150,13 @@ wildcard source.
 Verify the confirmed backend origin independently before configuring or
 promoting the Vercel rewrite. The frontend rewrite intentionally exposes only
 `/api/*` application routes, so a frontend URL such as `/health` is not a
-substitute for this check.
+substitute for this check. The Spring backend answers on `/actuator/health` and
+returns 403 for `/health`. The previous backend answers on `/health`.
 
 Run the check with a redacted placeholder and record only the host and status:
 
 ```powershell
-curl.exe -sS -o NUL -w "HTTP %{http_code}`n" https://<confirmed-backend-origin>/health
+curl.exe -sS -o NUL -w "HTTP %{http_code}`n" https://<confirmed-backend-origin>/actuator/health
 ```
 
 Proceed only when the intended backend returns HTTP 200. Never add the

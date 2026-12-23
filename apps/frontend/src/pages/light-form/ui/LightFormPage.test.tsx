@@ -695,7 +695,7 @@ describe("LightFormPage", () => {
         return jsonResponse(questionSet);
       }
 
-      if (request.method === "GET" && url.pathname === "/api/v1/light/sessions/session-a/me/input") {
+      if (url.pathname === "/api/v1/light/sessions/session-a/me/input") {
         return jsonResponse({ answers: [null, null, null], guesses: [null, null, null] });
       }
 

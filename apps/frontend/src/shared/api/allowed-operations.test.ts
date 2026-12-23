@@ -16,7 +16,6 @@ describe("F2 API operation allowlist", () => {
       { method: "get", path: "/api/v1/sessions/{session_id}/me/input" },
       { method: "patch", path: "/api/v1/sessions/{session_id}/me/input" },
       { method: "post", path: "/api/v1/sessions/{session_id}/me/submit" },
-      { method: "post", path: "/api/v1/sessions/{session_id}/nudge" },
       { method: "get", path: "/api/v1/sessions/{session_id}/result" },
       { method: "get", path: "/api/v1/sessions/{session_id}/status" },
       { method: "post", path: "/api/v1/deep/funding/preview" },

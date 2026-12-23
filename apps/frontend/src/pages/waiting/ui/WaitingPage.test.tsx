@@ -9,7 +9,6 @@ import {
   SESSION_STATUS_PARTNER_JOINED_POLL_INTERVAL_MS,
   SESSION_STATUS_PARTNER_NOT_JOINED_POLL_INTERVAL_MS,
 } from "@/features/poll-session-status";
-import { createTimeoutApiError } from "@/shared/api";
 
 import { WaitingPage } from "./WaitingPage";
 
@@ -54,11 +53,9 @@ function errorResponse(code: string, status: number) {
 
 function respondWith({
   me = () => jsonResponse(activeSession, 200),
-  nudge = () => jsonResponse({ message: "알림을 전송했습니다.", status: "success" }, 200),
   status = () => jsonResponse(sessionStatus(), 200),
 }: {
   me?: () => Response | Promise<Response>;
-  nudge?: () => Response;
   status?: () => Response;
 }) {
   fetchMock.mockImplementation(async (request: Request) => {
@@ -66,10 +63,6 @@ function respondWith({
 
     if (pathname.endsWith("/status")) {
       return status();
-    }
-
-    if (pathname.endsWith("/nudge")) {
-      return nudge();
     }
 
     if (pathname === "/api/v1/me/session") {
@@ -151,70 +144,19 @@ describe("WaitingPage", () => {
     expect(await screen.findByText("초대 링크를 불러오는 중이에요")).toHaveClass("text-ink-muted");
   });
 
-  it("nudges the partner once they joined but have not submitted", async () => {
+  it("offers the invitation link instead of a nudge after the partner joined", async () => {
     respondWith({ status: () => jsonResponse(sessionStatus({ partnerJoined: true }), 200) });
-
-    const user = userEvent.setup();
     renderWaiting();
 
     expect(await screen.findByText("상대가 답을 고르는 중이에요")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "초대 링크 복사" })).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "상대가 제출하면 여기에 결과 보기 버튼이 나타나요. 상대가 화면을 닫았다면 초대 링크를 다시 보내 주세요. 참여했던 브라우저에서 열면 이어서 답할 수 있어요.",
+      ),
+    ).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "초대 링크 복사" })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "잠긴 결과 미리보기" })).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "알림 보내기" }));
-
-    expect(await screen.findByText("상대에게 알림을 보냈어요.")).toBeInTheDocument();
-  });
-
-  // 이 문구는 사용자에게 하는 약속이라 코드가 조용히 어긋나면 안 된다. 결과가 준비되면
-  // WaitingStatus의 isReady 분기가 `결과 보기` 링크를 렌더링하고 이동은 사용자가 누른다.
-  // "화면이 결과로 바뀐다"고 적었다가 이슈 #49로 고쳤으므로 문구를 고정해 되돌림을 막는다.
-  it("promises the reveal button the ready branch actually renders", async () => {
-    respondWith({ status: () => jsonResponse(sessionStatus({ partnerJoined: true }), 200) });
-
-    renderWaiting();
-
-    expect(
-      await screen.findByText(
-        "상대가 제출하면 여기에 결과 보기 버튼이 바로 나타나요. 기다리기 지루하면 알림을 보내볼까요?",
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it("explains when the nudge hits the daily limit", async () => {
-    respondWith({
-      nudge: () => errorResponse("TOO_MANY_REQUESTS", 429),
-      status: () => jsonResponse(sessionStatus({ partnerJoined: true }), 200),
-    });
-
-    const user = userEvent.setup();
-    renderWaiting();
-
-    await user.click(await screen.findByRole("button", { name: "알림 보내기" }));
-
-    expect(
-      await screen.findByText("알림은 24시간에 한 번만 보낼 수 있어요. 내일 다시 시도해 주세요."),
-    ).toBeInTheDocument();
-  });
-
-  it("keeps a nudge timeout outcome unresolved without inviting a retry", async () => {
-    respondWith({
-      nudge: () => {
-        throw createTimeoutApiError();
-      },
-      status: () => jsonResponse(sessionStatus({ partnerJoined: true }), 200),
-    });
-
-    const user = userEvent.setup();
-    renderWaiting();
-
-    await user.click(await screen.findByRole("button", { name: "알림 보내기" }));
-
-    expect(
-      await screen.findByText(
-        "알림 전송 결과를 확인하지 못했어요. 24시간 제한이 있으니 다시 누르지 말고 상대에게 직접 확인해 주세요.",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "알림 보내기" })).not.toBeInTheDocument();
   });
 
   it("unlocks the result only when both sides submitted", async () => {

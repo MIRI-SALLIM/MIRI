@@ -25,7 +25,7 @@ set -a; . ./.env; set +a
 | `DB_URL`, `DB_USER`, `DB_PASSWORD` | 예 | PostgreSQL 접속 정보 |
 | `TOKEN_PEPPER` | 예 | 참여자 토큰, 계정 세션 토큰, 로그인 상태, 멱등성 키, 속도 제한 주체(IP, 초대 코드)를 HMAC-SHA256으로 해시할 때 쓰는 비밀값. 32자 이상이 아니면 시작하지 않는다. 바꾸면 저장된 해시가 모두 맞지 않게 되어 기존 참여자 쿠키와 로그인이 모두 무효가 된다. |
 | `TRUSTED_PROXIES` | 아니오 | `X-Forwarded-For`를 믿을 프록시의 IP 또는 CIDR, 쉼표로 구분. 비우면 헤더를 무시하고 소켓 주소를 클라이언트 IP로 쓴다. 속도 제한이 이 IP를 기준으로 하므로 프록시 뒤에서는 반드시 채운다. |
-| `ALLOWED_ORIGINS` | 아니오 | 상태를 바꾸는 요청(POST, PUT, PATCH, DELETE)에 허용할 `Origin`, 쉼표로 구분. 기본값은 `http://localhost:5173` |
+| `ALLOWED_ORIGINS` | 아니오 | 상태를 바꾸는 요청(POST, PUT, PATCH, DELETE)에 허용할 `Origin`, 쉼표로 구분. 기본값은 `http://localhost:5173,http://127.0.0.1:5173` |
 | `KAKAO_LOGIN_ENABLED` | 아니오 | `true`면 카카오 로그인을 연다. 기본값은 `false`이고, 이때 로그인 경로 둘은 404다. |
 | `PUBLIC_APP_ORIGIN` | 카카오를 켤 때 | 사용자가 보는 앱 주소. 콜백 주소와 로그인 뒤 이동 주소를 이 값으로 만든다. `https://app.example`처럼 끝 슬래시와 경로 없이 쓴다. |
 | `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET` | 카카오를 켤 때 | 카카오 앱의 REST API 키와 client secret. 카카오를 켰는데 이 값이나 `PUBLIC_APP_ORIGIN`이 잘못되면 시작하지 않는다. |

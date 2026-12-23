@@ -14,6 +14,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "userId" ],
         "type" : "object"
       },
       "ComparisonView" : {
@@ -26,21 +27,21 @@
           },
           "myAnswer" : {
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "myAnswerLabel" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "myGuess" : {
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "partnerAnswer" : {
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "partnerAnswerLabel" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "questionId" : {
             "type" : "string"
@@ -49,6 +50,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "isHit", "isMatch", "myAnswer", "myAnswerLabel", "myGuess", "partnerAnswer", "partnerAnswerLabel", "questionId", "questionText" ],
         "type" : "object"
       },
       "InputResponse" : {
@@ -56,18 +58,19 @@
           "answers" : {
             "items" : {
               "format" : "int32",
-              "type" : "integer"
+              "type" : [ "integer", "null" ]
             },
             "type" : "array"
           },
           "guesses" : {
             "items" : {
               "format" : "int32",
-              "type" : "integer"
+              "type" : [ "integer", "null" ]
             },
             "type" : "array"
           }
         },
+        "required" : [ "answers", "guesses" ],
         "type" : "object"
       },
       "InvitationResponse" : {
@@ -83,6 +86,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "duration", "expiresAt", "mode" ],
         "type" : "object"
       },
       "LightResultResponse" : {
@@ -131,6 +135,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "discussionTopics", "mutualHitCount", "myType", "partnerType", "questionCount", "questions", "tagline" ],
         "type" : "object"
       },
       "OptionView" : {
@@ -145,6 +150,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "description", "label", "value" ],
         "type" : "object"
       },
       "ProvidersResponse" : {
@@ -153,6 +159,7 @@
             "type" : "boolean"
           }
         },
+        "required" : [ "kakao" ],
         "type" : "object"
       },
       "QuestionSetResponse" : {
@@ -173,6 +180,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "description", "questions", "title", "version" ],
         "type" : "object"
       },
       "QuestionView" : {
@@ -206,6 +214,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "category", "id", "options", "order", "subText", "target", "text", "type" ],
         "type" : "object"
       },
       "ReadyResultResponse" : {
@@ -218,6 +227,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "result", "status" ],
         "type" : "object"
       },
       "SaveInputRequest" : {
@@ -227,7 +237,7 @@
               "format" : "int32",
               "maximum" : 3,
               "minimum" : 0,
-              "type" : "integer"
+              "type" : [ "integer", "null" ]
             },
             "maxItems" : 20,
             "minItems" : 0,
@@ -238,7 +248,7 @@
               "format" : "int32",
               "maximum" : 3,
               "minimum" : 0,
-              "type" : "integer"
+              "type" : [ "integer", "null" ]
             },
             "maxItems" : 20,
             "minItems" : 0,
@@ -272,6 +282,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "createdAt", "expiresAt", "id", "invitationCode", "myRole", "status" ],
         "type" : "object"
       },
       "SessionStatusResponse" : {
@@ -290,6 +301,7 @@
             "type" : "boolean"
           }
         },
+        "required" : [ "expiresAt", "meCompleted", "partnerCompleted", "partnerJoined" ],
         "type" : "object"
       },
       "SubmitResponse" : {
@@ -302,6 +314,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "completedAt", "status" ],
         "type" : "object"
       },
       "TypeView" : {
@@ -337,6 +350,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "mgmt", "mgmtDescription", "mgmtLabel", "recommendation", "time", "timeDescription", "timeLabel", "typeCode", "typeDescription", "typeName" ],
         "type" : "object"
       },
       "WaitingResultResponse" : {
@@ -349,6 +363,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "partnerCompleted", "status" ],
         "type" : "object"
       }
     }

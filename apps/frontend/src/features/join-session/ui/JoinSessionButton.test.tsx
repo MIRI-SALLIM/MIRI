@@ -18,9 +18,8 @@ const joinedSession = {
   createdAt: "2026-08-17T00:00:00Z",
   id: "session-a",
   invitationCode: "INV-A",
-  mode: "light",
+  expiresAt: "2026-08-19T00:00:00Z",
   myRole: "invitee",
-  participants: [{ hasSubmitted: false, nickname: "상대방 이름", role: "creator" }],
   status: "in_progress",
 };
 
@@ -89,7 +88,7 @@ describe("JoinSessionButton", () => {
 
     const [request] = fetchMock.mock.calls[0] as [Request];
     expect(request.method).toBe("POST");
-    expect(new URL(request.url).pathname).toBe("/api/v1/invitations/INV-A/join");
+    expect(new URL(request.url).pathname).toBe("/api/v1/light/invitations/INV-A/join");
     expect(request.headers.get("Idempotency-Key")).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
     );

@@ -18,7 +18,7 @@ const createdSession = {
   createdAt: "2026-08-17T00:00:00Z",
   id: "session-a",
   invitationCode: "INV-A",
-  mode: "light",
+  expiresAt: "2026-08-19T00:00:00Z",
   myRole: "creator",
   status: "in_progress",
 };
@@ -219,11 +219,11 @@ describe("LandingPage", () => {
 
     const [request] = fetchMock.mock.calls[0] as [Request];
     expect(request.method).toBe("POST");
-    expect(new URL(request.url).pathname).toBe("/api/v1/sessions");
+    expect(new URL(request.url).pathname).toBe("/api/v1/light/sessions");
     expect(request.headers.get("Idempotency-Key")).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
     );
-    await expect(request.json()).resolves.toEqual({ mode: "light" });
+    await expect(request.text()).resolves.toBe("");
   });
 
   it("never asks the visitor for a name", async () => {
@@ -248,7 +248,7 @@ describe("LandingPage", () => {
 
   it("keeps the visitor on the landing page when the session request fails", async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse({ error: { code: "INTERNAL_SERVER_ERROR", message: "실패" } }, 500),
+      jsonResponse({ code: "INTERNAL_ERROR", title: "실패" }, 500),
     );
 
     const { user } = renderLanding();

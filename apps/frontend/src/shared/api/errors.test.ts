@@ -34,6 +34,24 @@ describe("API retry policy", () => {
   });
 });
 
+describe("API error bodies", () => {
+  it("reads the code from a problem+json body", () => {
+    const error = createApiError(new Response(null, { status: 410 }), {
+      code: "SESSION_EXPIRED",
+      status: 410,
+      title: "기간이 끝난 진단 세션입니다.",
+    });
+
+    expect(error).toMatchObject({ code: "SESSION_EXPIRED", kind: "expired", status: 410 });
+  });
+
+  it("still reads the previous envelope used by the deep API", () => {
+    const error = createApiError(new Response(null, { status: 409 }), { error: { code: "PLAN_LOCKED" } });
+
+    expect(error).toMatchObject({ code: "PLAN_LOCKED", kind: "conflict" });
+  });
+});
+
 describe("deep API error codes", () => {
   it("keeps distinct deep conflict codes available to callers", () => {
     const error = new ApiError({ status: 409, code: "PLAN_LOCKED", kind: "conflict" });

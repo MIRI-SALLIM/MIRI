@@ -1,8 +1,6 @@
-import type { components } from "@/shared/api";
+import type { LightComponents } from "@/shared/api";
 
-export type LightResult = components["schemas"]["LightComparisonResultData"];
-export type LightResultResponse =
-  | components["schemas"]["ResultWaitingResponse"]
-  | components["schemas"]["ResultReadyResponse"];
-export type LightResultQuestion = components["schemas"]["QuestionComparisonItem"];
-export type LightResultType = components["schemas"]["TypeClassificationResult"];
+export type LightResult = LightComponents["schemas"]["LightResultView"];
+export type LightResultResponse = LightComponents["schemas"]["LightResultResponse"];
+export type LightResultQuestion = LightComponents["schemas"]["ComparisonView"];
+export type LightResultType = LightComponents["schemas"]["TypeView"];

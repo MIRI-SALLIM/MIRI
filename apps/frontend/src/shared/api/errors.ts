@@ -68,13 +68,6 @@ export class ApiError extends Error {
   }
 }
 
-type ErrorEnvelope = {
-  error?: {
-    code?: unknown;
-    fieldErrors?: unknown;
-  };
-};
-
 const codeKinds: Record<string, ApiErrorKind> = {
   PARTICIPANT_UNAUTHORIZED: "unauthorized",
   INVITATION_NOT_FOUND: "not-found",
@@ -169,9 +162,9 @@ const kindFromStatus = (status: number | null): ApiErrorKind => {
 };
 
 export const createApiError = (response: Response, payload: unknown): ApiError => {
-  const detail = isRecord(payload) && isRecord((payload as ErrorEnvelope).error)
-    ? (payload as ErrorEnvelope).error
-    : undefined;
+  // The previous backend nests the code under `error`. Spring sends problem+json with it on top.
+  const body = isRecord(payload) ? payload : undefined;
+  const detail = isRecord(body?.error) ? body.error : body;
   const code = typeof detail?.code === "string" ? detail.code : null;
 
   return new ApiError({

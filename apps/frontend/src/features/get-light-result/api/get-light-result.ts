@@ -6,7 +6,7 @@ export const lightResultQueryKey = (sessionId: string) =>
 
 export const fetchLightResult = (sessionId: string): Promise<LightResultResponse> =>
   requestApi(
-    apiClient.GET("/api/v1/sessions/{session_id}/result", {
-      params: { path: { session_id: sessionId } },
+    apiClient.GET("/api/v1/light/sessions/{id}/result", {
+      params: { path: { id: sessionId } },
     }),
   );

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { AnswerGroup } from "@/features/save-light-answer";
 
 import type { LightAnswerValue } from "@/entities/light-answer";
-import type { LightQuestion, LightQuestionOption } from "@/entities/light-question";
+import type { LightQuestion } from "@/entities/light-question";
 
 export interface LightQuestionCardProps {
   answer: LightAnswerValue;
@@ -15,14 +15,6 @@ export interface LightQuestionCardProps {
   question: LightQuestion;
 }
 
-function getOptions(question: LightQuestion): LightQuestionOption[] {
-  if (question.options && question.options.length > 0) {
-    return question.options;
-  }
-
-  return (question.scaleConfig?.steps ?? []).map((label, value) => ({ label, value }));
-}
-
 export function LightQuestionCard({
   answer,
   disabled = false,
@@ -32,8 +24,6 @@ export function LightQuestionCard({
   onGuessChange,
   question,
 }: LightQuestionCardProps) {
-  const options = getOptions(question);
-
   return (
     <section className="mt-[clamp(9px,1.26vh,22px)] rounded-[22px] border border-border bg-card px-[clamp(22px,3vw,34px)] py-[clamp(14px,1.94vh,34px)]">
       <p className="text-[13.5px] font-semibold leading-[normal] text-green-strong">{question.category}</p>
@@ -50,7 +40,7 @@ export function LightQuestionCard({
           heading="나는 어느 쪽인가요"
           label="내 답"
           onChange={onAnswerChange}
-          options={options}
+          options={question.options}
           tone="green"
           value={answer}
         />
@@ -62,7 +52,7 @@ export function LightQuestionCard({
           heading="상대는 어떻게 답했을까요"
           label="상대 예측"
           onChange={onGuessChange}
-          options={options}
+          options={question.options}
           size="sm"
           tone="purple"
           value={guess}

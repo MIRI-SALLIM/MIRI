@@ -34,7 +34,6 @@ const typeResult = {
 
 const readyResult = {
   status: "ready" as const,
-  partnerCompleted: true as const,
   result: {
     discussionTopics: ["공동 생활비의 기준을 정해보세요."],
     mutualHitCount: 4,
@@ -76,7 +75,6 @@ const readySessionStatus = {
   meCompleted: true,
   partnerCompleted: true,
   partnerJoined: true,
-  partnerNudgedAt: null,
 };
 
 function jsonResponse(body: unknown, status = 200) {
@@ -184,7 +182,7 @@ describe("LightResultPage", () => {
     const queryClient = createTestQueryClient();
     queryClient.setQueryData(lightResultQueryKey("session-a"), readyResult);
     fetchMock.mockResolvedValue(
-      jsonResponse({ error: { code: "TEMPORARY", message: "잠시 후 다시 시도해 주세요." } }, 503),
+      jsonResponse({ code: "INTERNAL_ERROR", title: "잠시 후 다시 시도해 주세요." }, 503),
     );
 
     const { container } = renderResult(queryClient);
@@ -202,7 +200,7 @@ describe("LightResultPage", () => {
     const queryClient = createTestQueryClient();
     queryClient.setQueryData(lightResultQueryKey("session-a"), readyResult);
     fetchMock.mockResolvedValue(
-      jsonResponse({ error: { code: "SESSION_EXPIRED", message: "이 세션은 만료됐어요." } }, 410),
+      jsonResponse({ code: "SESSION_EXPIRED", title: "이 세션은 만료됐어요." }, 410),
     );
 
     renderResult(queryClient);
@@ -216,7 +214,7 @@ describe("LightResultPage", () => {
     queryClient.setQueryData(lightResultQueryKey("session-a"), readyResult);
     fetchMock.mockResolvedValue(
       jsonResponse(
-        { error: { code: "SESSION_NOT_FOUND", message: "세션을 찾을 수 없어요." } },
+        { code: "LIGHT_SESSION_NOT_FOUND", title: "세션을 찾을 수 없어요." },
         404,
       ),
     );
@@ -268,7 +266,7 @@ describe("LightResultPage", () => {
     const queryClient = createTestQueryClient();
     queryClient.setQueryData(lightResultQueryKey("session-a"), waitingResponseBody);
     fetchMock.mockResolvedValue(
-      jsonResponse({ error: { code: "TEMPORARY", message: "잠시 후 다시 시도해 주세요." } }, 503),
+      jsonResponse({ code: "INTERNAL_ERROR", title: "잠시 후 다시 시도해 주세요." }, 503),
     );
 
     renderResult(queryClient);

@@ -20,9 +20,8 @@ beforeEach(() => {
 it("retries session creation with the same key and starts the next operation with a new key", async () => {
   fetchMock.mockRejectedValueOnce(new TypeError("response lost"));
   const response = () => new Response(JSON.stringify({
-    id: "session-a", invitationCode: "INV-A", mode: "light", myRole: "creator",
+    id: "session-a", invitationCode: "INV-A", myRole: "creator", expiresAt: "2026-09-07T00:00:00Z",
     status: "in_progress", createdAt: "2026-09-05T00:00:00Z",
-    participants: [{ role: "creator", nickname: null, hasSubmitted: false }],
   }), { status: 201, headers: { "content-type": "application/json" } });
   fetchMock.mockImplementation(response);
   const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });

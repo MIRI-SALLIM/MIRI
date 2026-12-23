@@ -25,9 +25,8 @@ const joinedSession = {
   createdAt: "2026-08-17T00:00:00Z",
   id: "session-a",
   invitationCode: "INV-A",
-  mode: "light",
+  expiresAt: "2026-08-19T00:00:00Z",
   myRole: "invitee",
-  participants: [{ hasSubmitted: false, nickname: "상대방 이름", role: "creator" }],
   status: "in_progress",
 };
 
@@ -59,11 +58,11 @@ beforeEach(() => {
   fetchMock.mockImplementation(async (request: Request) => {
     const { pathname } = new URL(request.url);
 
-    if (request.method === "GET" && pathname === "/api/v1/invitations/INV-A") {
+    if (request.method === "GET" && pathname === "/api/v1/light/invitations/INV-A") {
       return jsonResponse(invitation);
     }
 
-    if (request.method === "POST" && pathname === "/api/v1/invitations/INV-A/join") {
+    if (request.method === "POST" && pathname === "/api/v1/light/invitations/INV-A/join") {
       return jsonResponse(joinedSession);
     }
 
@@ -80,7 +79,7 @@ describe("InvitePage", () => {
       if (request.method === "GET") {
         previews += 1;
         return previews === 1 ? jsonResponse(invitation)
-          : jsonResponse({ error: { code: "INVITATION_NOT_FOUND", message: "없음" } }, 404);
+          : jsonResponse({ code: "INVITATION_UNAVAILABLE", title: "없음" }, 404);
       }
       keys.push(request.headers.get("Idempotency-Key"));
       if (keys.length === 1) throw new TypeError("response lost after successful join");
@@ -113,7 +112,7 @@ describe("InvitePage", () => {
 
   it("explains when the invitation code is no longer available", async () => {
     fetchMock.mockImplementationOnce(async () =>
-      jsonResponse({ error: { code: "INVITATION_NOT_FOUND", message: "없음" } }, 404),
+      jsonResponse({ code: "INVITATION_UNAVAILABLE", title: "없음" }, 404),
     );
 
     renderInvite();

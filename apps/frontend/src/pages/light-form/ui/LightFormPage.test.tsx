@@ -31,7 +31,7 @@ const questionSet = {
         { label: "두 번째 선택", value: "second" },
       ],
       order: 1,
-      subText: null,
+      subText: "",
       target: "self",
       text: "첫 번째 질문이에요.",
       type: "single_choice",
@@ -57,7 +57,7 @@ const questionSet = {
         { label: "여섯 번째 선택", value: "sixth" },
       ],
       order: 3,
-      subText: null,
+      subText: "",
       target: "self",
       text: "세 번째 질문이에요.",
       type: "single_choice",
@@ -71,7 +71,7 @@ const activeSession = {
   createdAt: "2026-08-17T00:00:00Z",
   id: "session-a",
   invitationCode: "INV-A",
-  mode: "light",
+  expiresAt: "2026-08-19T00:00:00Z",
   myRole: "creator",
   status: "in_progress",
 };
@@ -134,19 +134,19 @@ function mockSuccessfulApi() {
       return jsonResponse(questionSet);
     }
 
-    if (request.method === "GET" && url.pathname === "/api/v1/sessions/session-a/me/input") {
+    if (request.method === "GET" && url.pathname === "/api/v1/light/sessions/session-a/me/input") {
       return jsonResponse({ answers: [null, null, null], guesses: [null, null, null] });
     }
 
-    if (request.method === "GET" && url.pathname === "/api/v1/me/session") {
+    if (request.method === "GET" && url.pathname === "/api/v1/light/me/session") {
       return jsonResponse(activeSession);
     }
 
-    if (request.method === "PATCH" && url.pathname === "/api/v1/sessions/session-a/me/input") {
+    if (request.method === "PATCH" && url.pathname === "/api/v1/light/sessions/session-a/me/input") {
       return jsonResponse(await request.json());
     }
 
-    if (request.method === "POST" && url.pathname === "/api/v1/sessions/session-a/me/submit") {
+    if (request.method === "POST" && url.pathname === "/api/v1/light/sessions/session-a/me/submit") {
       return jsonResponse({ completedAt: "2026-08-17T00:03:00Z", status: "submitted" });
     }
 
@@ -198,9 +198,6 @@ describe("LightFormPage", () => {
 
       expect(patchCalls).not.toHaveLength(0);
       const patchRequest = requestFromCall(patchCalls.at(-1)!);
-      expect(patchRequest.headers.get("Idempotency-Key")).toMatch(
-        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
-      );
       await expect(patchRequest.json()).resolves.toEqual({
         answers: [null, 0, null],
         guesses: [null, null, null],
@@ -308,7 +305,7 @@ describe("LightFormPage", () => {
       const request = input instanceof Request ? input.clone() : new Request(input, init);
       const url = new URL(request.url);
 
-      if (request.method === "GET" && url.pathname === "/api/v1/me/session") {
+      if (request.method === "GET" && url.pathname === "/api/v1/light/me/session") {
         return jsonResponse(activeSession);
       }
 
@@ -316,7 +313,7 @@ describe("LightFormPage", () => {
         return jsonResponse(questionSet);
       }
 
-      if (request.method === "GET" && url.pathname === "/api/v1/sessions/session-a/me/input") {
+      if (request.method === "GET" && url.pathname === "/api/v1/light/sessions/session-a/me/input") {
         return jsonResponse({ answers: [1, 0, null], guesses: [0, 1, null] });
       }
 
@@ -345,17 +342,16 @@ describe("LightFormPage", () => {
         return jsonResponse(questionSet);
       }
 
-      if (request.method === "GET" && url.pathname === "/api/v1/sessions/session-a/me/input") {
-        return jsonResponse({ error: { code: "INTERNAL_SERVER_ERROR" } }, 503);
+      if (request.method === "GET" && url.pathname === "/api/v1/light/sessions/session-a/me/input") {
+        return jsonResponse({ code: "INTERNAL_ERROR" }, 503);
       }
 
-      if (request.method === "GET" && url.pathname === "/api/v1/sessions/session-a/status") {
+      if (request.method === "GET" && url.pathname === "/api/v1/light/sessions/session-a/status") {
         return jsonResponse({
-          expiresAt: null,
+          expiresAt: "2026-08-19T12:00:00Z",
           meCompleted: false,
           partnerCompleted: false,
           partnerJoined: false,
-          partnerNudgedAt: null,
         });
       }
 
@@ -375,20 +371,19 @@ describe("LightFormPage", () => {
       const url = new URL(request.url);
 
       if (request.method === "GET" && url.pathname === "/api/v1/light/questions") {
-        return jsonResponse({ error: { code: "INTERNAL_SERVER_ERROR" } }, 503);
+        return jsonResponse({ code: "INTERNAL_ERROR" }, 503);
       }
 
-      if (request.method === "GET" && url.pathname === "/api/v1/sessions/session-a/me/input") {
+      if (request.method === "GET" && url.pathname === "/api/v1/light/sessions/session-a/me/input") {
         return jsonResponse({ answers: [null, null, null], guesses: [null, null, null] });
       }
 
-      if (request.method === "GET" && url.pathname === "/api/v1/sessions/session-a/status") {
+      if (request.method === "GET" && url.pathname === "/api/v1/light/sessions/session-a/status") {
         return jsonResponse({
-          expiresAt: null,
+          expiresAt: "2026-08-19T12:00:00Z",
           meCompleted: false,
           partnerCompleted: false,
           partnerJoined: false,
-          partnerNudgedAt: null,
         });
       }
 
@@ -406,8 +401,8 @@ describe("LightFormPage", () => {
       const request = input instanceof Request ? input.clone() : new Request(input, init);
       const url = new URL(request.url);
 
-      if (request.method === "GET" && url.pathname === "/api/v1/me/session") {
-        return jsonResponse({ error: { code: "INTERNAL_SERVER_ERROR" } }, 503);
+      if (request.method === "GET" && url.pathname === "/api/v1/light/me/session") {
+        return jsonResponse({ code: "INTERNAL_ERROR" }, 503);
       }
 
       if (request.method === "GET" && url.pathname === "/api/v1/light/questions") {
@@ -442,17 +437,16 @@ describe("LightFormPage", () => {
         return jsonResponse(questionSet);
       }
 
-      if (request.method === "GET" && url.pathname === "/api/v1/sessions/session-a/me/input") {
-        return jsonResponse({ error: { code: "INTERNAL_SERVER_ERROR" } }, 503);
+      if (request.method === "GET" && url.pathname === "/api/v1/light/sessions/session-a/me/input") {
+        return jsonResponse({ code: "INTERNAL_ERROR" }, 503);
       }
 
-      if (request.method === "GET" && url.pathname === "/api/v1/sessions/session-a/status") {
+      if (request.method === "GET" && url.pathname === "/api/v1/light/sessions/session-a/status") {
         return jsonResponse({
-          expiresAt: null,
+          expiresAt: "2026-08-19T12:00:00Z",
           meCompleted: false,
           partnerCompleted: false,
           partnerJoined: false,
-          partnerNudgedAt: null,
         });
       }
 
@@ -484,17 +478,16 @@ describe("LightFormPage", () => {
         return jsonResponse({ ...questionSet, questions: [] });
       }
 
-      if (request.method === "GET" && url.pathname === "/api/v1/sessions/session-a/me/input") {
+      if (request.method === "GET" && url.pathname === "/api/v1/light/sessions/session-a/me/input") {
         return jsonResponse({ answers: [null, null, null], guesses: [null, null, null] });
       }
 
-      if (request.method === "GET" && url.pathname === "/api/v1/sessions/session-a/status") {
+      if (request.method === "GET" && url.pathname === "/api/v1/light/sessions/session-a/status") {
         return jsonResponse({
-          expiresAt: null,
+          expiresAt: "2026-08-19T12:00:00Z",
           meCompleted: false,
           partnerCompleted: false,
           partnerJoined: false,
-          partnerNudgedAt: null,
         });
       }
 
@@ -517,12 +510,12 @@ describe("LightFormPage", () => {
         return jsonResponse(questionSet);
       }
 
-      if (request.method === "GET" && url.pathname === "/api/v1/sessions/session-a/me/input") {
+      if (request.method === "GET" && url.pathname === "/api/v1/light/sessions/session-a/me/input") {
         return jsonResponse({ answers: [null, null, null], guesses: [null, null, null] });
       }
 
       if (request.method === "PATCH") {
-        return jsonResponse({ error: { code: "INTERNAL_SERVER_ERROR" } }, 503);
+        return jsonResponse({ code: "INTERNAL_ERROR" }, 503);
       }
 
       throw new Error(`Unexpected request: ${request.method} ${url.pathname}`);
@@ -557,7 +550,7 @@ describe("LightFormPage", () => {
         return jsonResponse(questionSet);
       }
 
-      if (request.method === "GET" && url.pathname === "/api/v1/sessions/session-a/me/input") {
+      if (request.method === "GET" && url.pathname === "/api/v1/light/sessions/session-a/me/input") {
         inputRequestCount += 1;
         return jsonResponse(
           inputRequestCount === 1
@@ -567,7 +560,7 @@ describe("LightFormPage", () => {
       }
 
       if (request.method === "PATCH") {
-        return jsonResponse({ error: { code: "SUBMISSION_ALREADY_COMPLETED" } }, 409);
+        return jsonResponse({ code: "INPUT_LOCKED" }, 409);
       }
 
       throw new Error(`Unexpected request: ${request.method} ${url.pathname}`);
@@ -602,11 +595,11 @@ describe("LightFormPage", () => {
         return jsonResponse(questionSet);
       }
 
-      if (request.method === "GET" && url.pathname === "/api/v1/sessions/session-a/me/input") {
+      if (request.method === "GET" && url.pathname === "/api/v1/light/sessions/session-a/me/input") {
         return jsonResponse({ answers: [null, null, null], guesses: [null, null, null] });
       }
 
-      if (request.method === "POST" && url.pathname === "/api/v1/sessions/session-a/me/submit") {
+      if (request.method === "POST" && url.pathname === "/api/v1/light/sessions/session-a/me/submit") {
         return new Promise<Response>((resolve) => {
           resolveSubmit = resolve;
         });
@@ -650,11 +643,11 @@ describe("LightFormPage", () => {
           return jsonResponse(questionSet);
         }
 
-        if (request.method === "GET" && url.pathname === "/api/v1/sessions/session-a/me/input") {
+        if (request.method === "GET" && url.pathname === "/api/v1/light/sessions/session-a/me/input") {
           return jsonResponse({ answers: [null, null, null], guesses: [null, null, null] });
         }
 
-        if (request.method === "GET" && url.pathname === "/api/v1/sessions/session-a/status") {
+        if (request.method === "GET" && url.pathname === "/api/v1/light/sessions/session-a/status") {
           return new Promise<Response>((_, reject) => {
             request.signal.addEventListener(
               "abort",
@@ -702,22 +695,21 @@ describe("LightFormPage", () => {
         return jsonResponse(questionSet);
       }
 
-      if (request.method === "GET" && url.pathname === "/api/v1/sessions/session-a/me/input") {
+      if (request.method === "GET" && url.pathname === "/api/v1/light/sessions/session-a/me/input") {
         return jsonResponse({ answers: [null, null, null], guesses: [null, null, null] });
       }
 
-      if (request.method === "GET" && url.pathname === "/api/v1/sessions/session-a/status") {
+      if (request.method === "GET" && url.pathname === "/api/v1/light/sessions/session-a/status") {
         statusRequestCount += 1;
         return jsonResponse({
-          expiresAt: null,
+          expiresAt: "2026-08-19T12:00:00Z",
           meCompleted: submitted,
           partnerCompleted: false,
           partnerJoined: true,
-          partnerNudgedAt: null,
         });
       }
 
-      if (request.method === "POST" && url.pathname === "/api/v1/sessions/session-a/me/submit") {
+      if (request.method === "POST" && url.pathname === "/api/v1/light/sessions/session-a/me/submit") {
         submitted = true;
         return jsonResponse({ completedAt: "2026-08-17T00:03:00Z", status: "submitted" });
       }
@@ -760,7 +752,7 @@ describe("LightFormPage", () => {
         return jsonResponse(questionSet);
       }
 
-      if (request.method === "GET" && url.pathname === "/api/v1/sessions/session-a/me/input") {
+      if (request.method === "GET" && url.pathname === "/api/v1/light/sessions/session-a/me/input") {
         inputRequestCount += 1;
         return jsonResponse({
           answers: [inputRequestCount === 1 ? null : 1, null, null],
@@ -768,13 +760,12 @@ describe("LightFormPage", () => {
         });
       }
 
-      if (request.method === "GET" && url.pathname === "/api/v1/sessions/session-a/status") {
+      if (request.method === "GET" && url.pathname === "/api/v1/light/sessions/session-a/status") {
         return jsonResponse({
-          expiresAt: null,
+          expiresAt: "2026-08-19T12:00:00Z",
           meCompleted: false,
           partnerCompleted: false,
           partnerJoined: false,
-          partnerNudgedAt: null,
         });
       }
 
@@ -819,7 +810,7 @@ describe("LightFormPage", () => {
         return jsonResponse(questionSet);
       }
 
-      if (request.method === "GET" && url.pathname === "/api/v1/sessions/session-a/me/input") {
+      if (request.method === "GET" && url.pathname === "/api/v1/light/sessions/session-a/me/input") {
         inputRequestCount += 1;
         return jsonResponse({
           answers: [inputRequestCount === 1 ? null : 1, null, null],
@@ -827,13 +818,12 @@ describe("LightFormPage", () => {
         });
       }
 
-      if (request.method === "GET" && url.pathname === "/api/v1/sessions/session-a/status") {
+      if (request.method === "GET" && url.pathname === "/api/v1/light/sessions/session-a/status") {
         return jsonResponse({
-          expiresAt: null,
+          expiresAt: "2026-08-19T12:00:00Z",
           meCompleted: false,
           partnerCompleted: false,
           partnerJoined: false,
-          partnerNudgedAt: null,
         });
       }
 

@@ -24,7 +24,7 @@ const activeSession = {
   createdAt: "2026-08-17T00:00:00Z",
   id: "session-a",
   invitationCode: "INV-A",
-  mode: "light",
+  expiresAt: "2026-08-19T00:00:00Z",
   myRole: "creator",
   status: "in_progress",
 };
@@ -35,7 +35,6 @@ function sessionStatus(overrides: Record<string, unknown> = {}) {
     meCompleted: true,
     partnerCompleted: false,
     partnerJoined: false,
-    partnerNudgedAt: null,
     ...overrides,
   };
 }
@@ -48,7 +47,7 @@ function jsonResponse(body: unknown, status: number) {
 }
 
 function errorResponse(code: string, status: number) {
-  return jsonResponse({ error: { code, message: "실패" } }, status);
+  return jsonResponse({ code, title: "실패" }, status);
 }
 
 function respondWith({
@@ -65,7 +64,7 @@ function respondWith({
       return status();
     }
 
-    if (pathname === "/api/v1/me/session") {
+    if (pathname === "/api/v1/light/me/session") {
       return me();
     }
 

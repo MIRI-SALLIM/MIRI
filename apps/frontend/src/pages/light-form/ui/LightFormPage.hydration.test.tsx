@@ -26,7 +26,7 @@ const questionSet = {
         { label: "두 번째 선택", value: "second" },
       ],
       order: 1,
-      subText: null,
+      subText: "",
       target: "self",
       text: "첫 번째 질문이에요.",
       type: "single_choice",
@@ -52,7 +52,7 @@ const questionSet = {
         { label: "여섯 번째 선택", value: "sixth" },
       ],
       order: 3,
-      subText: null,
+      subText: "",
       target: "self",
       text: "세 번째 질문이에요.",
       type: "single_choice",
@@ -105,7 +105,7 @@ function mockRefetchScenario({
       return jsonResponse(questionSet);
     }
 
-    if (request.method === "GET" && url.pathname === "/api/v1/sessions/session-a/me/input") {
+    if (request.method === "GET" && url.pathname === "/api/v1/light/sessions/session-a/me/input") {
       inputRequestCount += 1;
       return jsonResponse({
         answers: [inputRequestCount === 1 ? null : 1, null, null],
@@ -113,20 +113,19 @@ function mockRefetchScenario({
       });
     }
 
-    if (request.method === "GET" && url.pathname === "/api/v1/sessions/session-a/status") {
+    if (request.method === "GET" && url.pathname === "/api/v1/light/sessions/session-a/status") {
       statusRequestCount += 1;
       return jsonResponse({
-        expiresAt: null,
+        expiresAt: "2026-08-19T12:00:00Z",
         meCompleted: isSubmitted(),
         partnerCompleted: false,
         partnerJoined: false,
-        partnerNudgedAt: null,
       });
     }
 
     if (request.method === "PATCH") {
       if (saveError) {
-        return jsonResponse({ error: { code: "INTERNAL_SERVER_ERROR" } }, 503);
+        return jsonResponse({ code: "INTERNAL_ERROR" }, 503);
       }
       return new Promise<Response>(() => undefined);
     }

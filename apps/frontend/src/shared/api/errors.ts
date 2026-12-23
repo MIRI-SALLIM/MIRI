@@ -50,6 +50,7 @@ export interface ApiErrorInit {
   code: string | null;
   kind: ApiErrorKind;
   fieldErrors?: ApiFieldErrors;
+  retryAfterSeconds?: number;
 }
 
 export class ApiError extends Error {
@@ -57,14 +58,16 @@ export class ApiError extends Error {
   readonly code: string | null;
   readonly kind: ApiErrorKind;
   readonly fieldErrors?: ApiFieldErrors;
+  readonly retryAfterSeconds?: number;
 
-  constructor({ status, code, kind, fieldErrors }: ApiErrorInit) {
+  constructor({ status, code, kind, fieldErrors, retryAfterSeconds }: ApiErrorInit) {
     super("API request failed");
     this.name = "ApiError";
     this.status = status;
     this.code = code;
     this.kind = kind;
     this.fieldErrors = fieldErrors;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -121,6 +124,12 @@ const readFieldErrors = (value: unknown): ApiFieldErrors | undefined => {
   return Object.fromEntries(entries) as ApiFieldErrors;
 };
 
+const readRetryAfter = (response: Response): number | undefined => {
+  const seconds = Number(response.headers.get("Retry-After"));
+
+  return seconds > 0 ? seconds : undefined;
+};
+
 const kindFromStatus = (status: number | null): ApiErrorKind => {
   if (status === null) {
     return "unavailable";
@@ -172,6 +181,7 @@ export const createApiError = (response: Response, payload: unknown): ApiError =
     code,
     kind: code === null ? kindFromStatus(response.status) : (codeKinds[code] ?? kindFromStatus(response.status)),
     fieldErrors: readFieldErrors(detail?.fieldErrors),
+    retryAfterSeconds: readRetryAfter(response),
   });
 };
 
@@ -193,6 +203,18 @@ export const isDeepApiErrorCode = (
 
 export const isTerminalApiError = (error: unknown): boolean =>
   error instanceof ApiError && terminalKinds.includes(error.kind);
+
+/** 횟수 제한에 걸린 오류의 안내 문구다. 다른 오류면 null이다. */
+export const rateLimitMessage = (error: unknown): string | null => {
+  if (!(error instanceof ApiError) || error.kind !== "rate-limited") {
+    return null;
+  }
+
+  const wait =
+    error.retryAfterSeconds === undefined ? "잠시 후" : `약 ${Math.ceil(error.retryAfterSeconds / 60)}분 뒤`;
+
+  return `요청이 많아요. ${wait} 다시 시도해 주세요.`;
+};
 
 export const shouldRetryQuery = (failureCount: number, error: unknown): boolean => {
   if (!(error instanceof ApiError)) {

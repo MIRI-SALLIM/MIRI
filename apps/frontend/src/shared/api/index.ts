@@ -10,6 +10,7 @@ export {
   isApiErrorCode,
   isDeepApiErrorCode,
   isTerminalApiError,
+  rateLimitMessage,
   shouldRetryQuery,
 } from "./errors";
 export type { ApiErrorInit, ApiErrorKind, ApiFieldErrors, DeepApiErrorCode } from "./errors";

@@ -8,7 +8,7 @@ import {
   rememberSession,
   useResumeSession,
 } from "@/entities/session";
-import { ApiError, createIdempotencyKey } from "@/shared/api";
+import { ApiError, createIdempotencyKey, rateLimitMessage } from "@/shared/api";
 import { Button } from "@/shared/ui/button";
 
 import { joinSession } from "../api/join-session";
@@ -20,7 +20,6 @@ export interface JoinSessionButtonProps {
 const joinErrorMessages: Record<string, string> = {
   INVITATION_UNAVAILABLE: "이 초대 링크는 더 이상 사용할 수 없어요.",
   LIGHT_SLOT_TAKEN: "이 초대는 이미 다른 사람이 참여했어요.",
-  RATE_LIMITED: "요청이 많아요. 잠시 후 다시 시도해 주세요.",
   SELF_INVITATION: "내가 만든 초대에는 참여할 수 없어요.",
 };
 
@@ -28,7 +27,9 @@ function joinErrorMessage(error: unknown): string {
   const code = error instanceof ApiError ? error.code : null;
 
   return (
-    joinErrorMessages[code ?? ""] ?? "참여하지 못했어요. 잠시 후 다시 시도해 주세요."
+    rateLimitMessage(error) ??
+    joinErrorMessages[code ?? ""] ??
+    "참여하지 못했어요. 잠시 후 다시 시도해 주세요."
   );
 }
 

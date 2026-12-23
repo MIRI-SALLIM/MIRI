@@ -6,6 +6,7 @@ import {
   isApiErrorCode,
   isDeepApiErrorCode,
   isTerminalApiError,
+  rateLimitMessage,
   shouldRetryQuery,
 } from "./errors";
 
@@ -49,6 +50,32 @@ describe("API error bodies", () => {
     const error = createApiError(new Response(null, { status: 409 }), { error: { code: "PLAN_LOCKED" } });
 
     expect(error).toMatchObject({ code: "PLAN_LOCKED", kind: "conflict" });
+  });
+});
+
+describe("rate limit message", () => {
+  const limited = (retryAfter?: string) =>
+    createApiError(
+      new Response(null, { headers: retryAfter === undefined ? {} : { "Retry-After": retryAfter }, status: 429 }),
+      { code: "RATE_LIMITED" },
+    );
+
+  it.each([
+    ["1", "요청이 많아요. 약 1분 뒤 다시 시도해 주세요."],
+    ["60", "요청이 많아요. 약 1분 뒤 다시 시도해 주세요."],
+    ["61", "요청이 많아요. 약 2분 뒤 다시 시도해 주세요."],
+    ["3600", "요청이 많아요. 약 60분 뒤 다시 시도해 주세요."],
+  ])("rounds %s seconds up to minutes", (retryAfter, message) => {
+    expect(rateLimitMessage(limited(retryAfter))).toBe(message);
+  });
+
+  it.each([undefined, "0", "-5", "soon"])("gives no time when the header is %s", (retryAfter) => {
+    expect(rateLimitMessage(limited(retryAfter))).toBe("요청이 많아요. 잠시 후 다시 시도해 주세요.");
+  });
+
+  it("ignores other errors", () => {
+    expect(rateLimitMessage(apiError(503))).toBeNull();
+    expect(rateLimitMessage(null)).toBeNull();
   });
 });
 

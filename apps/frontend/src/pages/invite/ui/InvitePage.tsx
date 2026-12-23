@@ -8,7 +8,7 @@ import {
   JoinSessionButton,
   type Invitation,
 } from "@/features/join-session";
-import { ApiError, isTerminalApiError } from "@/shared/api";
+import { isTerminalApiError, rateLimitMessage } from "@/shared/api";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 
@@ -34,27 +34,26 @@ function InvitationUnavailable() {
 }
 
 interface InvitationLoadFailedProps {
-  isRateLimited: boolean;
+  canRetry: boolean;
   isRetrying: boolean;
+  message: string;
   onRetry: () => void;
 }
 
-function InvitationLoadFailed({ isRateLimited, isRetrying, onRetry }: InvitationLoadFailedProps) {
+function InvitationLoadFailed({ canRetry, isRetrying, message, onRetry }: InvitationLoadFailedProps) {
   return (
     <div className={cardClassName}>
       <h2 className="text-xl font-extrabold tracking-[-0.02em] text-ink">
         초대 내용을 불러오지 못했어요
       </h2>
       <p className="text-sm leading-relaxed text-ink-muted">
-        {isRateLimited
-          ? "요청이 많아요. 잠시 후 다시 시도해 주세요."
-          : "연결 상태를 확인하고 다시 시도해 주세요."}
+        {message}
       </p>
-      {isRateLimited ? null : (
+      {canRetry ? (
         <Button disabled={isRetrying} onClick={onRetry} variant="secondary">
           다시 시도
         </Button>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -122,16 +121,16 @@ export function InvitePage() {
   });
   const ownSession = belongsTo(ownSessionQuery.data, code) ? ownSessionQuery.data : null;
 
-  // 초대 조회와 참여는 코드마다 10분에 5번까지라 창을 오갈 때 다시 조회하지 않는다.
+  // 초대 조회와 참여는 횟수 제한을 함께 쓰므로 받아 둔 초대를 자동으로 다시 조회하지 않는다.
   const invitationQuery = useQuery({
     enabled: code !== "" && ownSessionQuery.isFetched && ownSession === null,
     queryFn: () => fetchInvitation(code),
     queryKey: invitationQueryKey(code),
+    refetchOnReconnect: ({ state }) => state.data === undefined,
     refetchOnWindowFocus: false,
     retry: false,
   });
-  const isRateLimited =
-    invitationQuery.error instanceof ApiError && invitationQuery.error.kind === "rate-limited";
+  const limitMessage = rateLimitMessage(invitationQuery.error);
   // 내 세션 확인에 실패했으면 404가 "내가 이미 참여한 초대"일 수도 있어 만료라고 말하지 않는다.
   const isUnavailable = !ownSessionQuery.isError && isTerminalApiError(invitationQuery.error);
 
@@ -163,8 +162,9 @@ export function InvitePage() {
           <InvitationUnavailable />
         ) : (
           <InvitationLoadFailed
-            isRateLimited={isRateLimited}
+            canRetry={limitMessage === null || ownSessionQuery.isError}
             isRetrying={ownSessionQuery.isFetching || invitationQuery.isFetching}
+            message={limitMessage ?? "연결 상태를 확인하고 다시 시도해 주세요."}
             onRetry={() => void retryLookup()}
           />
         )

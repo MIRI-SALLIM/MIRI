@@ -8,7 +8,7 @@ import {
   rememberSession,
   useResumeSession,
 } from "@/entities/session";
-import { ApiError, createIdempotencyKey } from "@/shared/api";
+import { createIdempotencyKey, rateLimitMessage } from "@/shared/api";
 import { Button } from "@/shared/ui/button";
 
 import { createSession } from "../api/create-session";
@@ -19,11 +19,7 @@ export interface StartLightButtonProps {
 }
 
 function toMessage(error: unknown): string {
-  if (error instanceof ApiError && error.kind === "rate-limited") {
-    return "요청이 많아요. 잠시 후 다시 시도해 주세요.";
-  }
-
-  return "세션을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.";
+  return rateLimitMessage(error) ?? "세션을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.";
 }
 
 export function StartLightButton({

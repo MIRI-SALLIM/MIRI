@@ -1,8 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, onlineManager } from "@tanstack/react-query";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { InvitePage } from "./InvitePage";
 
@@ -30,9 +30,9 @@ const joinedSession = {
   status: "in_progress",
 };
 
-function jsonResponse(body: unknown, status = 200) {
+function jsonResponse(body: unknown, status = 200, headers: Record<string, string> = {}) {
   return new Response(JSON.stringify(body), {
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", ...headers },
     status,
   });
 }
@@ -43,6 +43,14 @@ const invitationRequestCount = () =>
   fetchMock.mock.calls.filter(([request]) =>
     new URL((request as Request).url).pathname.includes("/invitations/"),
   ).length;
+
+async function reconnect() {
+  await act(async () => {
+    onlineManager.setOnline(false);
+    onlineManager.setOnline(true);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+}
 
 function respondToInvitation(respond: () => Response) {
   fetchMock.mockImplementation(async (request: Request) =>
@@ -64,6 +72,10 @@ function renderInvite(queryClient = new QueryClient({
     </QueryClientProvider>,
   );
 }
+
+afterEach(() => {
+  onlineManager.setOnline(true);
+});
 
 beforeEach(() => {
   fetchMock.mockReset();
@@ -213,6 +225,56 @@ describe("InvitePage", () => {
     });
 
     expect(fetchMock.mock.calls.length).toBe(before);
+  });
+
+  it("does not look a loaded invitation up again when the connection returns", async () => {
+    renderInvite();
+    await screen.findByRole("button", { name: "참여하고 시작하기" });
+
+    await reconnect();
+
+    expect(invitationRequestCount()).toBe(1);
+  });
+
+  it("recovers by itself when the connection returns after a failed lookup", async () => {
+    let isDown = true;
+    respondToInvitation(() => {
+      if (isDown) throw new TypeError("offline");
+      return jsonResponse(invitation);
+    });
+    renderInvite();
+    await screen.findByRole("button", { name: "다시 시도" });
+
+    isDown = false;
+    await reconnect();
+
+    expect(await screen.findByRole("button", { name: "참여하고 시작하기" })).toBeInTheDocument();
+  });
+
+  it("tells when a rate-limited lookup can be tried again", async () => {
+    respondToInvitation(() => jsonResponse({ code: "RATE_LIMITED" }, 429, { "Retry-After": "150" }));
+    renderInvite();
+
+    expect(await screen.findByText("요청이 많아요. 약 3분 뒤 다시 시도해 주세요.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "다시 시도" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the retry button when the session check failed and the lookup is rate limited", async () => {
+    let isDown = true;
+    fetchMock.mockImplementation(async (request: Request) => {
+      if (new URL(request.url).pathname === "/api/v1/light/me/session") {
+        return isDown ? jsonResponse({ code: "INTERNAL_ERROR" }, 503) : jsonResponse(joinedSession);
+      }
+      return jsonResponse({ code: "RATE_LIMITED" }, 429);
+    });
+    const user = userEvent.setup();
+    renderInvite();
+    const retry = await screen.findByRole("button", { name: "다시 시도" });
+
+    isDown = false;
+    await user.click(retry);
+
+    expect(await screen.findByRole("button", { name: "이어서 하기" })).toBeInTheDocument();
   });
 
   it("stores the joined session id and starts the light flow", async () => {

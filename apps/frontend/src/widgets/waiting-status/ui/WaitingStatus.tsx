@@ -35,8 +35,23 @@ function LockedPreview() {
   );
 }
 
+function PausedNotice({ onCheck }: { onCheck: () => void }) {
+  return (
+    <div className={cardClassName} role="status">
+      <h2 className="text-lg font-extrabold tracking-[-0.02em] text-ink">자동 확인을 멈췄어요</h2>
+      <p className="text-sm leading-relaxed text-ink-muted">
+        30분 동안 변화가 없었어요. 버튼을 누르면 다시 자동으로 확인해요.
+      </p>
+      <Button onClick={onCheck} variant="secondary">
+        지금 확인하기
+      </Button>
+    </div>
+  );
+}
+
 export function WaitingStatus({ sessionId }: WaitingStatusProps) {
-  const { isExpired, isFailed, isPending, isReady, status } = useSessionStatus(sessionId);
+  const { checkNow, isExpired, isFailed, isPaused, isPending, isReady, status } =
+    useSessionStatus(sessionId);
   const [isCopied, setIsCopied] = useState(false);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -114,13 +129,18 @@ export function WaitingStatus({ sessionId }: WaitingStatusProps) {
 
   if (isFailed || status === null) {
     return (
-      <div className={cardClassName}>
-        <h2 className="text-xl font-extrabold tracking-[-0.02em] text-ink">
-          상태를 불러오지 못했어요
-        </h2>
-        <p className="text-sm leading-relaxed text-ink-muted">
-          연결이 회복되면 자동으로 다시 확인해요.
-        </p>
+      <div className="flex flex-col gap-5">
+        <div className={cardClassName}>
+          <h2 className="text-xl font-extrabold tracking-[-0.02em] text-ink">
+            상태를 불러오지 못했어요
+          </h2>
+          {isPaused ? null : (
+            <p className="text-sm leading-relaxed text-ink-muted">
+              연결이 회복되면 자동으로 다시 확인해요.
+            </p>
+          )}
+        </div>
+        {isPaused ? <PausedNotice onCheck={checkNow} /> : null}
       </div>
     );
   }
@@ -161,6 +181,8 @@ export function WaitingStatus({ sessionId }: WaitingStatusProps) {
           </Button>
         )}
       </div>
+
+      {isPaused ? <PausedNotice onCheck={checkNow} /> : null}
 
       <LockedPreview />
     </div>

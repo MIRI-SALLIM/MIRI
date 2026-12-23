@@ -5,10 +5,6 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { lightResultQueryKey } from "@/features/get-light-result";
-import {
-  SESSION_STATUS_PARTNER_JOINED_POLL_INTERVAL_MS,
-  SESSION_STATUS_PARTNER_NOT_JOINED_POLL_INTERVAL_MS,
-} from "@/features/poll-session-status";
 
 import { WaitingPage } from "./WaitingPage";
 
@@ -226,7 +222,7 @@ describe("WaitingPage", () => {
     expect(screen.getByText("아직 상대가 들어오지 않았어요")).toBeInTheDocument();
     const before = statusCallCount();
 
-    await flush(SESSION_STATUS_PARTNER_NOT_JOINED_POLL_INTERVAL_MS);
+    await flush(2_000);
 
     expect(statusCallCount()).toBe(before + 1);
   });
@@ -241,7 +237,7 @@ describe("WaitingPage", () => {
     expect(screen.getByText("상대가 답을 고르는 중이에요")).toBeInTheDocument();
     const before = statusCallCount();
 
-    await flush(SESSION_STATUS_PARTNER_JOINED_POLL_INTERVAL_MS);
+    await flush(1_000);
 
     expect(statusCallCount()).toBe(before + 1);
   });
@@ -261,24 +257,15 @@ describe("WaitingPage", () => {
     await flush();
 
     const beforeJoin = statusCallCount();
-    await flush(SESSION_STATUS_PARTNER_NOT_JOINED_POLL_INTERVAL_MS);
+    await flush(2_000);
 
     expect(screen.getByText("상대가 답을 고르는 중이에요")).toBeInTheDocument();
     expect(statusCallCount()).toBe(beforeJoin + 1);
 
     const afterJoin = statusCallCount();
-    await flush(SESSION_STATUS_PARTNER_JOINED_POLL_INTERVAL_MS);
+    await flush(1_000);
 
     expect(statusCallCount()).toBe(afterJoin + 1);
-  });
-
-  it("keeps both polling intervals under the three-second scheduling ceiling", () => {
-    // 스펙의 3초 공개 목표(vertical-slice-design.md:27)에 대한 필요조건만 검사한다.
-    // 주기가 3초 이상이면 다음 tick을 기다리는 것만으로 목표를 넘기므로 상한을 잠근다.
-    // 다만 이것은 충분조건이 아니다 -- 네트워크 왕복, 서버 처리, 렌더 지연, 낡은 응답
-    // 경합은 여기서 검증하지 않으며 그 예산도 정해진 바 없다.
-    expect(SESSION_STATUS_PARTNER_JOINED_POLL_INTERVAL_MS).toBeLessThan(3_000);
-    expect(SESSION_STATUS_PARTNER_NOT_JOINED_POLL_INTERVAL_MS).toBeLessThan(3_000);
   });
 
   it("stops polling once the result is ready", async () => {
@@ -296,5 +283,93 @@ describe("WaitingPage", () => {
     await flush(9_000);
 
     expect(statusCallCount()).toBe(before);
+  });
+
+  describe("after waiting for a long time", () => {
+    const joined = () => jsonResponse(sessionStatus({ partnerJoined: true }), 200);
+
+    async function renderPaused() {
+      respondWith({ status: joined });
+      vi.useFakeTimers();
+      renderWaiting();
+      await flush();
+      await flush(30 * 60_000);
+    }
+
+    it("stops after thirty minutes and offers a manual check", async () => {
+      await renderPaused();
+
+      expect(screen.getByText("자동 확인을 멈췄어요")).toBeInTheDocument();
+      expect(screen.getByText("상대가 답을 고르는 중이에요")).toBeInTheDocument();
+      const before = statusCallCount();
+
+      await flush(5 * 60_000);
+
+      expect(statusCallCount()).toBe(before);
+    });
+
+    it("checks again at the fast interval after a manual check", async () => {
+      await renderPaused();
+      const before = statusCallCount();
+
+      fireEvent.click(screen.getByRole("button", { name: "지금 확인하기" }));
+      await flush();
+
+      expect(statusCallCount()).toBe(before + 1);
+      expect(screen.queryByText("자동 확인을 멈췄어요")).not.toBeInTheDocument();
+
+      await flush(1_000);
+
+      expect(statusCallCount()).toBe(before + 2);
+    });
+
+    it("restarts when the tab becomes visible again", async () => {
+      await renderPaused();
+      const before = statusCallCount();
+
+      fireEvent(document, new Event("visibilitychange", { bubbles: true }));
+      await flush();
+
+      expect(statusCallCount()).toBe(before + 1);
+      expect(screen.queryByText("자동 확인을 멈췄어요")).not.toBeInTheDocument();
+    });
+
+    it("restarts the fast interval when the partner joins", async () => {
+      let hasJoined = false;
+      respondWith({
+        status: () => jsonResponse(sessionStatus({ partnerJoined: hasJoined }), 200),
+      });
+      vi.useFakeTimers();
+      renderWaiting();
+      await flush();
+      await flush(10 * 60_000);
+
+      hasJoined = true;
+      for (let waited = 0; waited < 16_000 && !screen.queryByText("상대가 답을 고르는 중이에요"); waited += 100) {
+        await flush(100);
+      }
+      expect(screen.getByText("상대가 답을 고르는 중이에요")).toBeInTheDocument();
+      const before = statusCallCount();
+
+      await flush(1_000);
+
+      expect(statusCallCount()).toBe(before + 1);
+    });
+
+    it("does not check a finished session again when the tab becomes visible", async () => {
+      respondWith({
+        status: () => jsonResponse(sessionStatus({ partnerCompleted: true, partnerJoined: true }), 200),
+      });
+      vi.useFakeTimers();
+      renderWaiting();
+      await flush();
+      const before = statusCallCount();
+
+      fireEvent(document, new Event("visibilitychange", { bubbles: true }));
+      await flush(30 * 60_000);
+
+      expect(statusCallCount()).toBe(before);
+      expect(screen.queryByText("자동 확인을 멈췄어요")).not.toBeInTheDocument();
+    });
   });
 });

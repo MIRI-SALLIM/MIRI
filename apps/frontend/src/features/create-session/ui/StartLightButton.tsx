@@ -3,10 +3,9 @@ import { useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
-  ACTIVE_SESSION_STORAGE_KEY,
-  activeSessionQueryKey,
   ActiveSessionNotice,
   findActiveSession,
+  rememberSession,
   useResumeSession,
 } from "@/entities/session";
 import { ApiError, createIdempotencyKey } from "@/shared/api";
@@ -53,15 +52,13 @@ export function StartLightButton({
       attemptKey.current ??= createIdempotencyKey();
       return createSession(attemptKey.current);
     },
-    onSuccess: async (session) => {
+    onSuccess: (session) => {
       if (session === null) {
         return;
       }
 
       attemptKey.current = null;
-      // 공개 세션 ID만 남긴다.
-      sessionStorage.setItem(ACTIVE_SESSION_STORAGE_KEY, session.id);
-      await queryClient.invalidateQueries({ queryKey: activeSessionQueryKey });
+      rememberSession(queryClient, session.id);
       navigate("/light/1");
     },
   });

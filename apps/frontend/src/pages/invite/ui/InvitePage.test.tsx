@@ -154,6 +154,43 @@ describe("InvitePage", () => {
     expect(sessionStorage.getItem("activeSessionId")).toBe("session-a");
   });
 
+  it("offers a retry instead of calling the link unavailable when the lookup fails", async () => {
+    let isDown = true;
+    respondToInvitation(() =>
+      isDown ? jsonResponse({ code: "INTERNAL_ERROR", title: "오류" }, 503) : jsonResponse(invitation),
+    );
+    const user = userEvent.setup();
+    renderInvite();
+
+    const retry = await screen.findByRole("button", { name: "다시 시도" });
+    expect(screen.queryByText("사용할 수 없는 초대 링크예요")).not.toBeInTheDocument();
+
+    isDown = false;
+    await user.click(retry);
+
+    expect(await screen.findByText("파트너가 함께 해보자고 초대했어요")).toBeInTheDocument();
+  });
+
+  it("still finds the joined session after its check failed once", async () => {
+    let isDown = true;
+    fetchMock.mockImplementation(async (request: Request) => {
+      if (new URL(request.url).pathname === "/api/v1/light/me/session") {
+        return isDown ? jsonResponse({ code: "INTERNAL_ERROR", title: "오류" }, 503) : jsonResponse(joinedSession);
+      }
+      return jsonResponse({ code: "INVITATION_UNAVAILABLE", title: "없음" }, 404);
+    });
+    const user = userEvent.setup();
+    renderInvite();
+
+    const retry = await screen.findByRole("button", { name: "다시 시도" });
+    expect(screen.queryByText("사용할 수 없는 초대 링크예요")).not.toBeInTheDocument();
+
+    isDown = false;
+    await user.click(retry);
+
+    expect(await screen.findByRole("button", { name: "이어서 하기" })).toBeInTheDocument();
+  });
+
   it("does not call a rate-limited link unavailable", async () => {
     respondToInvitation(() => jsonResponse({ code: "RATE_LIMITED", title: "많음" }, 429));
 

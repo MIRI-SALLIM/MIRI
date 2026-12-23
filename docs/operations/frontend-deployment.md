@@ -35,7 +35,9 @@ python -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
 Run the Spring backend on port 8080 as described in
-`apps/backend-spring/README.md`.
+`apps/backend-spring/README.md`, with `ALLOWED_ORIGINS=http://127.0.0.1:4173`.
+Its default allows only port 5173, so without this every Light write from port
+4173 returns 403.
 
 In another terminal, from `apps/frontend`, set the Vite proxies explicitly and
 start the frontend:

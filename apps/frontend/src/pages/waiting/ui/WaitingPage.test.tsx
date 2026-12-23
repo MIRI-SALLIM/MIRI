@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { activeSessionQueryKey } from "@/entities/session";
 import { lightResultQueryKey } from "@/features/get-light-result";
 
 import { WaitingPage } from "./WaitingPage";
@@ -137,6 +138,21 @@ describe("WaitingPage", () => {
     renderWaiting();
 
     expect(await screen.findByText("초대 링크를 불러오는 중이에요")).toHaveClass("text-ink-muted");
+  });
+
+  it("never offers the invitation link of another cached session", async () => {
+    respondWith({ me: () => new Promise<Response>(() => {}) });
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(activeSessionQueryKey, {
+      ...activeSession,
+      id: "session-old",
+      invitationCode: "INV-OLD",
+    });
+
+    renderWaiting(queryClient);
+
+    expect(await screen.findByText("초대 링크를 불러오는 중이에요")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "초대 링크 복사" })).not.toBeInTheDocument();
   });
 
   it("offers the invitation link instead of a nudge after the partner joined", async () => {

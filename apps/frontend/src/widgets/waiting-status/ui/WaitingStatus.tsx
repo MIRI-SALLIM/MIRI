@@ -83,7 +83,7 @@ export function WaitingStatus({ sessionId }: WaitingStatusProps) {
   );
 
   const inviteUrl =
-    activeSession.data === undefined
+    activeSession.data?.id !== sessionId
       ? null
       : `${window.location.origin}/invite/${activeSession.data.invitationCode}`;
 

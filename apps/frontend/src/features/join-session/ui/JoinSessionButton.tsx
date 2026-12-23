@@ -3,10 +3,9 @@ import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
-  ACTIVE_SESSION_STORAGE_KEY,
-  activeSessionQueryKey,
   ActiveSessionNotice,
   findActiveSession,
+  rememberSession,
   useResumeSession,
 } from "@/entities/session";
 import { ApiError, createIdempotencyKey } from "@/shared/api";
@@ -55,14 +54,13 @@ export function JoinSessionButton({ code }: JoinSessionButtonProps) {
       }
       return joinSession(code, attempt.current.key);
     },
-    onSuccess: async (session) => {
+    onSuccess: (session) => {
       if (session === null) {
         return;
       }
 
       attempt.current = null;
-      sessionStorage.setItem(ACTIVE_SESSION_STORAGE_KEY, session.id);
-      await queryClient.invalidateQueries({ queryKey: activeSessionQueryKey });
+      rememberSession(queryClient, session.id);
       navigate("/light/1");
     },
   });
